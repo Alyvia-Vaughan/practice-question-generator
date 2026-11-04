@@ -1,0 +1,590 @@
+/* The page borrows from an exam blue book: a blue cover for setup, white paper
+   for questions, and red pen for answers. */
+
+:root {
+  color-scheme: light;
+
+  --cover: #1d4b9b;
+  --cover-dark: #163a79;
+  --cover-line: #5c82c4;
+  --on-cover: #ffffff;
+  --on-cover-soft: #dce6f7;
+
+  --desk: #e8edf5;
+  --paper: #ffffff;
+  --ink: #16233f;
+  --ink-soft: #4d5a75;
+  --rule: #cdd8ea;
+  --code-bg: #eff3f9;
+
+  --red-pen: #bc1420;
+  --red-pale: #fbeced;
+  --margin-line: #eb9aa0;
+
+  --font-text: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
+  --font-code: 'Atkinson Hyperlegible Mono', Consolas, 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font-text);
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #f6c445;
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 21rem minmax(0, 1fr);
+  height: 100dvh;
+}
+
+/* Setup panel */
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  overflow-y: auto;
+  padding: 1.75rem 1.5rem;
+  background: var(--cover);
+  color: var(--on-cover);
+}
+
+.brand h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.brand p {
+  margin-top: 0.5rem;
+  color: var(--on-cover-soft);
+}
+
+.setup h2 {
+  margin-bottom: 0.6rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.field {
+  margin-bottom: 0.85rem;
+}
+
+.field > label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.9375rem;
+}
+
+.setup input[type='password'],
+.setup select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--cover-dark);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.status {
+  margin-top: 0.25rem;
+  color: var(--on-cover-soft);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.status.is-error,
+.error-text {
+  padding: 0.35rem 0.5rem;
+  border-radius: 3px;
+  background: var(--red-pale);
+  color: var(--red-pen);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.error-text {
+  margin-top: 0.5rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--cover-dark);
+}
+
+.quiet-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.setup > section > .quiet-button {
+  margin-top: 0.5rem;
+}
+
+.note {
+  margin-top: 0.5rem;
+  color: var(--on-cover-soft);
+  font-size: 0.875rem;
+}
+
+.dropzone {
+  position: relative;
+  display: block;
+  padding: 1rem;
+  border: 2px dashed var(--on-cover-soft);
+  border-radius: 3px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.dropzone:hover,
+.dropzone.is-over {
+  background: var(--cover-dark);
+}
+
+.dropzone:focus-within {
+  outline: 3px solid #f6c445;
+  outline-offset: 2px;
+}
+
+.dropzone input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dropzone span,
+.dropzone small {
+  display: block;
+}
+
+.dropzone small {
+  margin-top: 0.2rem;
+  color: var(--on-cover-soft);
+}
+
+.file-list {
+  list-style: none;
+}
+
+.file-list li {
+  display: grid;
+  gap: 0.1rem;
+  justify-items: start;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--cover-line);
+}
+
+.file-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.file-list small {
+  color: var(--on-cover-soft);
+  font-size: 0.875rem;
+}
+
+.file-list .file-warning {
+  color: #ffe3a3;
+}
+
+/* Stays in view while the panel scrolls. The dashed border shows that this box
+   isn't connected yet. */
+.tokens {
+  position: sticky;
+  bottom: -1.75rem;
+  margin: auto -1.5rem -1.75rem;
+  padding: 0.7rem 1.5rem 0.8rem;
+  border-top: 1px dashed var(--on-cover-soft);
+  background: var(--cover-dark);
+}
+
+.setup .tokens h2 {
+  margin-bottom: 0.25rem;
+}
+
+.tokens dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.tokens dt {
+  color: var(--on-cover-soft);
+  font-size: 0.875rem;
+}
+
+.tokens dd {
+  font-weight: 700;
+}
+
+.tokens .note {
+  margin-top: 0.25rem;
+}
+
+/* Questions */
+
+.desk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.75rem 2rem;
+}
+
+.thread > * {
+  width: 100%;
+  max-width: 47rem;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.empty {
+  padding-top: 18vh;
+}
+
+.empty h2 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.empty p {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+
+.request {
+  margin-bottom: 1rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.request-error {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--red-pen);
+  background: var(--red-pale);
+  color: var(--red-pen);
+  overflow-wrap: anywhere;
+}
+
+.sheet {
+  --margin: 3.5rem;
+  position: relative;
+  margin-bottom: 2.25rem;
+  padding: 2rem 2rem 2.25rem calc(var(--margin) + 1.25rem);
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--rule), 4px 4px 0 var(--rule);
+}
+
+/* The red margin line of a sheet of exam paper. */
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--margin);
+  border-left: 1px solid var(--margin-line);
+}
+
+.sheet h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.sheet-source {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.questions {
+  list-style: none;
+  counter-reset: question;
+}
+
+.question {
+  position: relative;
+  counter-increment: question;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.question::before {
+  content: counter(question);
+  position: absolute;
+  top: 1.35rem;
+  left: calc(-1 * var(--margin) - 1.25rem);
+  width: var(--margin);
+  color: var(--cover);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.question-type {
+  margin-bottom: 0.3rem;
+  color: var(--cover);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.rich > * + * {
+  margin-top: 0.6rem;
+}
+
+code {
+  padding: 0.05em 0.25em;
+  border-radius: 2px;
+  background: var(--code-bg);
+  font-family: var(--font-code);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  overflow-x: auto;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 3px;
+  background: var(--code-bg);
+  line-height: 1.45;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+
+.choices {
+  margin-top: 0.6rem;
+  padding-left: 1.75rem;
+  list-style: upper-alpha;
+}
+
+.choices li + li {
+  margin-top: 0.25rem;
+}
+
+/* Answers are written in red pen. */
+.answer {
+  margin-top: 1rem;
+  color: var(--red-pen);
+}
+
+.answer-heading {
+  font-weight: 700;
+}
+
+.answer code,
+.answer pre {
+  background: var(--red-pale);
+}
+
+.answer pre code {
+  background: none;
+}
+
+.explanation {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+/* Prompt box */
+
+.composer {
+  padding: 0.9rem 2rem 1rem;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.composer > * {
+  max-width: 47rem;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.composer textarea {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.6rem;
+}
+
+.count {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.count input {
+  width: 3.5rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 3px;
+}
+
+.hint {
+  flex: 1;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+#generate-button {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  border-radius: 3px;
+  background: var(--cover);
+  color: var(--on-cover);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#generate-button:hover {
+  background: var(--cover-dark);
+}
+
+#generate-button:disabled {
+  background: var(--ink-soft);
+  cursor: progress;
+}
+
+/* Narrow screens scroll as one page, with the prompt box after the questions. */
+@media (max-width: 52rem) {
+  .layout {
+    display: block;
+    height: auto;
+  }
+
+  .setup {
+    overflow: visible;
+    padding: 1.25rem 1rem;
+  }
+
+  .tokens {
+    position: static;
+    margin: 0 -1rem -1.25rem;
+    padding: 0.7rem 1rem 0.8rem;
+  }
+
+  .thread {
+    overflow: visible;
+    padding: 1.25rem 1rem;
+  }
+
+  .empty {
+    padding-top: 0;
+  }
+
+  .composer {
+    padding: 0.75rem 1rem;
+  }
+
+  .composer-row {
+    flex-wrap: wrap;
+  }
+
+  .hint {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  #generate-button {
+    margin-left: auto;
+  }
+
+  .sheet {
+    --margin: 2.25rem;
+    padding: 1.25rem 1rem 1.5rem calc(var(--margin) + 0.75rem);
+  }
+
+  .question::before {
+    left: calc(-1 * var(--margin) - 0.75rem);
+    font-size: 1.25rem;
+  }
+}
