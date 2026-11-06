@@ -2,7 +2,7 @@
 
 import { PROVIDERS } from './providers.js';
 import { readCourseFile } from './files.js';
-import { QUESTION_SCHEMA, buildQuestionPrompt, buildStructurePrompt, parseQuestion } from './prompts.js';
+import { QUESTION_SCHEMA, buildQuestionPrompt, buildStructurePrompt, parseBatch } from './prompts.js';
 
 const element = (id) => document.getElementById(id);
 
@@ -326,31 +326,22 @@ async function generate(event) {
   setBusy(true, 'Reading course files');
   addToThread(requestNote(request || `Generate ${count} questions from the course files`));
 
-  const questions = [];
-  let failure = null;
-
   try {
     const structure = await getStructure({ provider, key, model });
-    const prompt = buildQuestionPrompt({ request, files: state.files, structure });
+    const prompt = buildQuestionPrompt({ request, files: state.files, structure, count });
 
-    // The prompt asks for one question, so each question is its own API call.
-    for (let number = 1; number <= count; number += 1) {
-      setBusy(true, `Generating ${number} of ${count}`);
+    setBusy(true, 'Generating');
 
-      // result.usage already holds the token counts. To connect the token box,
-      // add these up and write them into #token-input, #token-output, and #token-total.
-      const result = await PROVIDERS[provider].generate({ key, model, prompt, schema: QUESTION_SCHEMA });
-      questions.push(parseQuestion(result.text));
-    }
+    // result.usage already holds the token counts. To connect the token box,
+    // write these values into #token-input, #token-output, and #token-total.
+    const result = await PROVIDERS[provider].generate({ key, model, prompt, schema: QUESTION_SCHEMA });
+    addToThread(renderBatch(parseBatch(result.text), { model, fileNames }));
+    ui.prompt.value = '';
   } catch (error) {
-    failure = error;
+    addToThread(errorNote(error.message));
+  } finally {
+    setBusy(false);
   }
-
-  if (questions.length) addToThread(renderBatch(questions, { model, fileNames }));
-  if (failure) addToThread(errorNote(failure.message));
-  else ui.prompt.value = '';
-
-  setBusy(false);
 }
 
 function restoreSettings() {

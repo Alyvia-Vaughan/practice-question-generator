@@ -2,8 +2,12 @@
 //   1. PROMPT_NOTEBOOK reads the course file and returns its structure.
 //   2. PROMPT_QUESTION uses that structure to write one practice question.
 //
-// Both templates are copied unchanged from contentgen/handlers.py in ContentGen.
+// Both templates are copied from contentgen/handlers.py in ContentGen.
 //
+// PROMPT_NOTEBOOK is unchanged. PROMPT_QUESTION has three changes so one call
+// returns a whole batch: the "# Batch Instructions" section, the "questions" list
+// in the response format, and the "Number of questions" line.
+
 // Copied from process_notebook in contentgen/handlers.py.
 const PROMPT_NOTEBOOK = `
                 # Task: 
@@ -108,12 +112,19 @@ I will provide you with:
    - In JSON, backslashes must be escaped, so each ' should be written as \\'.
    - Make sure that the JSON is valid and properly formatted to be able to be parsed
 
+# Batch Instructions
+Generate the number of questions listed under Number of questions, and follow the instructions above for each one. Make the questions different from each other: each question must cover a different concept, function, or dataset, or ask the student to do a different task. Do not write two questions with the same answer code.
+
 # Response Format
 Respond with ONLY a valid JSON string in this exact format (DO NOT add anything extra to the response):
 {{
+  "questions": [
+    {{
   "indexToInsert": notebook.activeCellIndex,
   "title": "Brief descriptive title for this question",
   "summary": "Question: [Your question here]\\n\\nAnswer:\\n\`\`\`python\\n[Your code here]\\n\`\`\`"
+    }}
+  ]
 }}
 
 #Generate valid JSON only. Follow these rules strictly for escaping characters and use double quotes for all keys and string values.
@@ -141,6 +152,7 @@ Current Selected Cell: {selected_cell}
 Code cells: {code_cells}
 Executed code variables: {executed_variables}
 Question type: {question_type}
+Number of questions: {question_count}
 User question: {user_input}
 Notebook structure: {notebook_structure}
 `;
@@ -150,11 +162,21 @@ Notebook structure: {notebook_structure}
 export const QUESTION_SCHEMA = {
   type: 'object',
   properties: {
-    indexToInsert: { type: 'integer' },
-    title: { type: 'string' },
-    summary: { type: 'string' },
+    questions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          indexToInsert: { type: 'integer' },
+          title: { type: 'string' },
+          summary: { type: 'string' },
+        },
+        required: ['indexToInsert', 'title', 'summary'],
+        additionalProperties: false,
+      },
+    },
   },
-  required: ['indexToInsert', 'title', 'summary'],
+  required: ['questions'],
   additionalProperties: false,
 };
 
@@ -194,7 +216,7 @@ export function buildStructurePrompt(files) {
 }
 
 // Stage 2.
-export function buildQuestionPrompt({ request, files, structure }) {
+export function buildQuestionPrompt({ request, files, structure, count }) {
   const cells = allCells(files);
 
   const notebookContent = cells.map(({ index, content }) => ({ index, content }));
@@ -220,13 +242,14 @@ export function buildQuestionPrompt({ request, files, structure }) {
     code_cells: JSON.stringify(codeCells),
     executed_variables: JSON.stringify(executedVariables),
     question_type: QUESTION_TYPE,
+    question_count: count,
     user_input: request || DEFAULT_REQUEST,
     notebook_structure: structure,
   });
 }
 
-// Turns one model response into the fields the page displays.
-export function parseQuestion(text) {
+// Turns the model's response into the fields the page displays.
+export function parseBatch(text) {
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
 
   let response;
@@ -236,15 +259,18 @@ export function parseQuestion(text) {
     throw new Error("The model's response wasn't valid JSON. Try again, or switch models.");
   }
 
-  if (typeof response.summary !== 'string' || !response.summary.trim()) {
-    throw new Error("The model's response didn't include a question. Try again, or switch models.");
+  const questions = (response.questions ?? []).filter((item) => item.summary?.trim());
+  if (questions.length === 0) {
+    throw new Error("The model's response didn't include any questions. Try again, or switch models.");
   }
 
   // The prompt asks for: Question: ... Answer: ...
-  const parts = response.summary.match(/^\s*Question:\s*([\s\S]*?)\s*Answer:\s*([\s\S]*)$/i);
-  return {
-    title: response.title,
-    question: parts ? parts[1] : response.summary,
-    answer: parts ? parts[2] : '',
-  };
+  return questions.map((item) => {
+    const parts = item.summary.match(/^\s*Question:\s*([\s\S]*?)\s*Answer:\s*([\s\S]*)$/i);
+    return {
+      title: item.title,
+      question: parts ? parts[1] : item.summary,
+      answer: parts ? parts[2] : '',
+    };
+  });
 }
