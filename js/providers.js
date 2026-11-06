@@ -1,6 +1,6 @@
 // One adapter per model provider. Each adapter has the same two functions:
 //   listModels(key)  returns the model IDs this key can use
-//   generate(...)    returns { text, usage }
+//   generate(...)    returns { text, usage }. schema is optional.
 // To add a provider, write another adapter and add it to PROVIDERS.
 
 // Check that the model filters and defaults still match each provider's current models.
@@ -59,7 +59,7 @@ const gemini = {
       .filter((id) => id.startsWith('gemini-') && !GEMINI_SKIP.test(id));
   },
 
-  async generate({ key, model, system, user, schema }) {
+  async generate({ key, model, prompt, schema }) {
     const body = await callApi(
       'Gemini',
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -67,11 +67,12 @@ const gemini = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: user }] }],
-          generationConfig: {
-            responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } },
-          },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          ...(schema && {
+            generationConfig: {
+              responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } },
+            },
+          }),
         }),
       },
       model
@@ -120,7 +121,7 @@ const openai = {
       .sort();
   },
 
-  async generate({ key, model, system, user, schema }) {
+  async generate({ key, model, prompt, schema }) {
     const body = await callApi(
       'OpenAI',
       'https://api.openai.com/v1/responses',
@@ -129,10 +130,11 @@ const openai = {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model,
-          instructions: system,
-          input: user,
+          input: prompt,
           store: false,
-          text: { format: { type: 'json_schema', name: 'question_batch', strict: true, schema } },
+          ...(schema && {
+            text: { format: { type: 'json_schema', name: 'practice_question', strict: true, schema } },
+          }),
         }),
       },
       model

@@ -2,7 +2,7 @@
 
 import { PROVIDERS } from './providers.js';
 import { readCourseFile } from './files.js';
-import { QUESTION_SCHEMA, buildPrompt, parseBatch } from './prompts.js';
+import { QUESTION_SCHEMA, buildQuestionPrompt, buildStructurePrompt, parseQuestion } from './prompts.js';
 
 const element = (id) => document.getElementById(id);
 
@@ -24,6 +24,7 @@ const ui = {
 
 const state = {
   files: [],
+  structure: null,
   models: Object.fromEntries(
     Object.entries(PROVIDERS).map(([id, provider]) => [id, [...provider.defaultModels]])
   ),
@@ -140,6 +141,7 @@ function renderFiles() {
       remove.setAttribute('aria-label', `Remove ${file.name}`);
       remove.addEventListener('click', () => {
         state.files = state.files.filter((other) => other !== file);
+        state.structure = null;
         renderFiles();
       });
 
@@ -164,6 +166,7 @@ async function addFiles(fileList) {
       const parsed = await readCourseFile(file);
       state.files = state.files.filter((other) => other.name !== parsed.name);
       state.files.push(parsed);
+      state.structure = null;
     } catch (error) {
       problems.push(`${file.name}: ${error.message}`);
     }
@@ -217,33 +220,14 @@ function richText(text) {
   return container;
 }
 
-const QUESTION_LABELS = {
-  multiple_choice: 'Multiple choice',
-  free_response: 'Free response',
-  fix_the_code: 'Fix the code',
-};
-
 function renderQuestion(question) {
   const item = document.createElement('li');
   item.className = 'question';
 
   const label = document.createElement('p');
   label.className = 'question-type';
-  label.textContent = QUESTION_LABELS[question.type] ?? 'Question';
+  label.textContent = question.title || 'Question';
   item.append(label, richText(question.question ?? ''));
-
-  if (question.code?.trim()) item.append(codeBlock(question.code));
-
-  if (question.choices?.length) {
-    const choices = document.createElement('ol');
-    choices.className = 'choices';
-    question.choices.forEach((choice) => {
-      const option = document.createElement('li');
-      appendInline(option, choice);
-      choices.append(option);
-    });
-    item.append(choices);
-  }
 
   const answer = document.createElement('div');
   answer.className = 'answer';
@@ -253,22 +237,16 @@ function renderQuestion(question) {
   answerHeading.textContent = 'Answer';
   answer.append(answerHeading, richText(question.answer ?? ''));
 
-  if (question.explanation?.trim()) {
-    const explanation = richText(question.explanation);
-    explanation.classList.add('explanation');
-    answer.append(explanation);
-  }
-
   item.append(answer);
   return item;
 }
 
-function renderBatch(batch, { model, fileNames }) {
+function renderBatch(questions, { model, fileNames }) {
   const sheet = document.createElement('article');
   sheet.className = 'sheet';
 
   const heading = document.createElement('h2');
-  heading.textContent = batch.title || 'Practice questions';
+  heading.textContent = 'Practice questions';
 
   const source = document.createElement('p');
   source.className = 'sheet-source';
@@ -278,7 +256,7 @@ function renderBatch(batch, { model, fileNames }) {
 
   const list = document.createElement('ol');
   list.className = 'questions';
-  list.append(...batch.questions.map(renderQuestion));
+  list.append(...questions.map(renderQuestion));
 
   sheet.append(heading, source, list);
   return sheet;
@@ -305,10 +283,23 @@ function errorNote(message) {
   return note;
 }
 
-function setBusy(busy) {
+function setBusy(busy, message = 'Generating') {
   state.busy = busy;
   ui.generate.disabled = busy;
-  ui.generate.textContent = busy ? 'Generating' : 'Generate questions';
+  ui.generate.textContent = busy ? message : 'Generate questions';
+}
+
+// Stage 1 of the structured prompt. Like ContentGen, this runs once for a set of
+// files and is reused. It runs again if the model changes, so comparisons between
+// models stay separate.
+async function getStructure({ provider, key, model }) {
+  if (state.structure?.model === model) return state.structure.text;
+
+  const prompt = buildStructurePrompt(state.files);
+  const text = prompt ? (await PROVIDERS[provider].generate({ key, model, prompt })).text : 'None';
+
+  state.structure = { model, text };
+  return text;
 }
 
 async function generate(event) {
@@ -331,23 +322,35 @@ async function generate(event) {
 
   const count = Number(ui.count.value) || 5;
   const fileNames = state.files.map((file) => file.name);
-  const { system, user } = buildPrompt({ request, files: state.files, count });
 
-  setBusy(true);
+  setBusy(true, 'Reading course files');
   addToThread(requestNote(request || `Generate ${count} questions from the course files`));
 
+  const questions = [];
+  let failure = null;
+
   try {
-    // result.usage already holds the token counts. To connect the token box,
-    // write these values into #token-input, #token-output, and #token-total.
-    const result = await PROVIDERS[provider].generate({ key, model, system, user, schema: QUESTION_SCHEMA });
-    const batch = parseBatch(result.text);
-    addToThread(renderBatch(batch, { model, fileNames }));
-    ui.prompt.value = '';
+    const structure = await getStructure({ provider, key, model });
+    const prompt = buildQuestionPrompt({ request, files: state.files, structure });
+
+    // The prompt asks for one question, so each question is its own API call.
+    for (let number = 1; number <= count; number += 1) {
+      setBusy(true, `Generating ${number} of ${count}`);
+
+      // result.usage already holds the token counts. To connect the token box,
+      // add these up and write them into #token-input, #token-output, and #token-total.
+      const result = await PROVIDERS[provider].generate({ key, model, prompt, schema: QUESTION_SCHEMA });
+      questions.push(parseQuestion(result.text));
+    }
   } catch (error) {
-    addToThread(errorNote(error.message));
-  } finally {
-    setBusy(false);
+    failure = error;
   }
+
+  if (questions.length) addToThread(renderBatch(questions, { model, fileNames }));
+  if (failure) addToThread(errorNote(failure.message));
+  else ui.prompt.value = '';
+
+  setBusy(false);
 }
 
 function restoreSettings() {

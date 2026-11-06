@@ -40,20 +40,19 @@ export function notebookToText(rawText) {
   let codeCells = 0;
   let savedOutputs = 0;
 
-  const parts = notebook.cells.map((cell, index) => {
-    const source = joinSource(cell.source);
-    if (cell.cell_type !== 'code') return `Cell ${index} [${cell.cell_type}]:\n${source}`;
+  const cells = notebook.cells.map((cell) => {
+    const content = joinSource(cell.source);
+    if (cell.cell_type !== 'code') return { type: cell.cell_type, content, output: '' };
 
     codeCells += 1;
     const outputs = (cell.outputs ?? []).map(outputToText).filter(Boolean);
     savedOutputs += outputs.length;
-
-    const outputText = outputs.length ? `\nOutput:\n${outputs.join('\n')}` : '';
-    return `Cell ${index} [code]:\n${source}${outputText}`;
+    return { type: 'code', content, output: outputs.join('\n') };
   });
 
   return {
-    text: parts.join('\n\n'),
+    cells,
+    text: cells.map((cell) => `${cell.content}\n${cell.output}`).join('\n\n'),
     detail: `${notebook.cells.length} cells, ${savedOutputs} saved outputs`,
     warning: codeCells > 0 && savedOutputs === 0
       ? 'No saved outputs. Run the notebook and save it for better context.'
@@ -80,7 +79,12 @@ async function pdfToText(file) {
   const hasText = pages.some((page) => page.split('\n').slice(1).join('').trim());
   if (!hasText) throw new Error('This PDF has no selectable text. It may be a scan.');
 
-  return { text: pages.join('\n\n'), detail: `${pdf.numPages} pages`, warning: '' };
+  return {
+    cells: pages.map((content) => ({ type: 'markdown', content, output: '' })),
+    text: pages.join('\n\n'),
+    detail: `${pdf.numPages} pages`,
+    warning: '',
+  };
 }
 
 export async function readCourseFile(file) {
@@ -94,14 +98,19 @@ export async function readCourseFile(file) {
   let result;
   if (extension === '.ipynb') result = notebookToText(await file.text());
   else if (extension === '.pdf') result = await pdfToText(file);
-  else result = { text: await file.text(), detail: '', warning: '' };
+  else {
+    const text = await file.text();
+    // ContentGen expects notebook cells, so other files count as a single cell.
+    const type = ['.py', '.java'].includes(extension) ? 'code' : 'markdown';
+    result = { cells: [{ type, content: text, output: '' }], text, detail: '', warning: '' };
+  }
 
   if (!result.text.trim()) throw new Error('This file is empty.');
 
   const characters = `${result.text.length.toLocaleString()} characters`;
   return {
     name: file.name,
-    text: result.text,
+    cells: result.cells,
     detail: result.detail ? `${result.detail}, ${characters}` : characters,
     warning: result.warning,
   };
