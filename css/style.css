@@ -608,3 +608,26 @@ pre code {
   }
 }
  
+/* Brainstormed ideas under a divergent-convergent batch (index_dc.html). */
+.ideas {
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+ 
+.ideas summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+ 
+.ideas ol {
+  margin: 0.5rem 0 0 1.5rem;
+}
+ 
+.ideas .idea-used {
+  color: var(--ink);
+  font-weight: 700;
+}
+ 
