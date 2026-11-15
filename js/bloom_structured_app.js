@@ -8,7 +8,7 @@ import {
   buildBloomsQuestionPrompt, 
   buildStructurePrompt, 
   parseBatch 
-} from './blooms_prompts.js';
+} from './bloom_structured_prompts.js';
 
 const element = (id) => document.getElementById(id);
 
