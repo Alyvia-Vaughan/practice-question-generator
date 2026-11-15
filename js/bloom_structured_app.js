@@ -570,5 +570,3 @@ renderModels();
 restoreSettings();
 connectEvents();
 renderUsage();
-connectEvents();
-renderUsage();
