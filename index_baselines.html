@@ -1,0 +1,110 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Limits this page to its own scripts and the two model APIs, which helps protect pasted API keys. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://generativelanguage.googleapis.com https://api.openai.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Practice Question Generator (Baselines)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/baselines_app.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="setup">
+      <header class="brand">
+        <h1>Practice Question Generator</h1>
+        <p>Compare the generalized ContentGen baseline with the revised baseline.</p>
+      </header>
+ 
+      <section aria-labelledby="keys-heading">
+        <h2 id="keys-heading">API keys</h2>
+ 
+        <div class="field">
+          <label for="key-gemini">Gemini</label>
+          <input id="key-gemini" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini key">
+          <p class="status" id="status-gemini" role="status">Not added</p>
+        </div>
+ 
+        <div class="field">
+          <label for="key-openai">OpenAI</label>
+          <input id="key-openai" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your OpenAI key">
+          <p class="status" id="status-openai" role="status">Not added</p>
+        </div>
+ 
+        <label class="check">
+          <input id="remember-keys" type="checkbox">
+          <span>Remember keys on this device</span>
+        </label>
+        <button class="quiet-button" id="forget-keys" type="button">Forget keys</button>
+        <p class="note">Keys stay in this browser and go only to the provider you choose.</p>
+      </section>
+ 
+      <section aria-labelledby="model-heading">
+        <h2 id="model-heading">Model</h2>
+        <label class="visually-hidden" for="model-select">Choose a model</label>
+        <select id="model-select"></select>
+        <p class="note">Prices are dollars per 1M input / output tokens on a paid key.</p>
+      </section>
+ 
+      <section aria-labelledby="files-heading">
+        <h2 id="files-heading">Course files</h2>
+        <label class="dropzone" id="dropzone">
+          <input id="file-input" type="file" multiple>
+          <span>Choose files or drop them here</span>
+          <small>.ipynb, .pdf, .py, .java, .md, .txt, .csv, .json</small>
+        </label>
+        <p class="error-text" id="file-error" role="alert" hidden></p>
+        <ul class="file-list" id="file-list"></ul>
+      </section>
+ 
+      <section class="tokens is-live" aria-labelledby="tokens-heading">
+        <h2 id="tokens-heading">Usage this session</h2>
+        <dl>
+          <div><dt>Total tokens</dt><dd id="token-total">0</dd></div>
+          <div><dt>Last message</dt><dd id="token-last-total">0</dd></div>
+          <div><dt>API requests</dt><dd id="token-requests">0</dd></div>
+          <div><dt>Est. cost</dt><dd id="token-cost">$0.00</dd></div>
+        </dl>
+        <p class="note" id="token-note">Cost is estimated from paid-tier prices.</p>
+        <div class="token-tools">
+          <button class="quiet-button" id="token-copy" type="button">Copy log</button>
+          <button class="quiet-button" id="token-reset" type="button">Reset</button>
+        </div>
+      </section>
+    </aside>
+ 
+    <main class="desk">
+      <div class="thread" id="thread" aria-live="polite">
+        <div class="empty" id="empty-state">
+          <h2>Create your first practice set</h2>
+          <p>Add an API key and a course file, then describe the questions you want.</p>
+        </div>
+      </div>
+ 
+      <form class="composer" id="composer">
+        <label class="visually-hidden" for="prompt-input">Describe the questions you want</label>
+        <textarea id="prompt-input" rows="2" placeholder="Example: Questions on groupby and aggregation, medium difficulty"></textarea>
+        <div class="composer-row">
+          <label class="count">
+            <span>Baseline</span>
+            <select id="strategy-select"></select>
+          </label>
+          <label class="count">
+            <span>Questions</span>
+            <input id="question-count" type="number" min="1" max="10" value="5">
+          </label>
+          <button id="generate-button" type="submit">Generate questions</button>
+        </div>
+        <p class="hint hint-below">Each request starts fresh and doesn't include earlier questions.</p>
+      </form>
+    </main>
+  </div>
+</body>
+</html>
+ 
