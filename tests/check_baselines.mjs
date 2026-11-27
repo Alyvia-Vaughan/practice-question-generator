@@ -11,7 +11,7 @@ import { readCourseFile } from '../js/files.js';
 import { buildTopicMapPrompt, parseTopicMap, describeSources } from '../js/topic_map.js';
 import { buildQuestionPrompt, parseQuestions } from '../js/question_prompts.js';
 import { buildStructurePrompt, buildQuestionPrompt as originalQuestionPrompt } from '../js/prompts.js';
-import { buildBrainstormPrompt, ideaList, ROLES } from '../js/strategies.js';
+import { buildBrainstormPrompt, ideaList, ROLES, buildBloomsBlock, BLOOM_LEVELS } from '../js/strategies.js';
 
 const print = process.argv.includes('--print');
 const fixture = async (name) => new File([await readFile(new URL(`./fixtures/${name}`, import.meta.url))], name);
@@ -121,7 +121,21 @@ for (const [id, role] of Object.entries(ROLES)) {
   check(ok, `role ${id}: ContentGen opening kept, one role block added after it, rest word for word`);
 }
 
+// Bloom's: preset levels, multiples of 6
+const bloomsBlock = buildBloomsBlock(12);
+check(bloomsBlock.includes('write exactly 2 questions for each of the six levels') && bloomsBlock.includes('12 questions in total'), "Bloom's: 12 questions = 2 per level");
+check(BLOOM_LEVELS.every((level) => bloomsBlock.includes(`- ${level}:`)), "Bloom's: all six level guidelines are in the block");
+let rejected = false;
+try { buildBloomsBlock(10); } catch { rejected = true; }
+check(rejected, "Bloom's: a count that isn't a multiple of 6 is rejected");
+check(!/advanced educational|rigorous practice|scaffolding|perspective of|Brainstormed/i.test(bloomsBlock), "Bloom's block has no role, DC, or removed-line wording");
+const bloomsPrompt = buildQuestionPrompt({ baseline: 'revised', files, topicMap, count: 12, request: '', addOn: bloomsBlock,
+  extraFields: { bloomLevel: { schema: { type: 'string' }, example: '"Remember"' } } });
+const revised12 = buildQuestionPrompt({ baseline: 'revised', files, topicMap, count: 12, request: '' });
+check(bloomsPrompt.startsWith(revised12.slice(0, revised12.indexOf('# Response Format')).trimEnd()), "Bloom's prompt is the revised prompt with the level block added before the response format");
+
 if (print) {
+  console.log("\n===== BLOOM'S BLOCK (12 questions) =====\n", bloomsBlock);
   console.log('\n===== ROLE (TA) QUESTION PROMPT, OPENING =====\n',
     buildQuestionPrompt({ baseline: 'revised', files, topicMap, count: 10, request: '', role: ROLES.ta }).split('# Context')[0]);
   console.log('\n===== DC BRAINSTORM PROMPT =====\n', brainstorm);

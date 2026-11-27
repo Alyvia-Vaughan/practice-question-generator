@@ -5,7 +5,8 @@
 //   revised     Revised baseline: topic summaries, no strategy
 //   dc          Revised baseline + divergent-convergent ideas (adapted from CreativeDC)
 //   role-*      Revised baseline + one role (adapted from Peiling's role prototype)
-//   (next)      blooms
+//   blooms      Revised baseline + Bloom's level definitions and a preset number
+//               of questions per level (adapted from Eric's prototype and AEQG)
 //
 // All conditions share the topic map made at upload. `call` sends one prompt
 // and records its tokens and cost under a step name.
@@ -213,12 +214,75 @@ async function runRole(roleId, { files, topicMap, count, request, call }) {
   return { questions: parseQuestions(result.text, { topicMap, files }) };
 }
 
+// ---------- Bloom's taxonomy (target levels) ----------
+//
+// Replicates the AEQG approach (arXiv 2408.04394): every question has a preset
+// target level, the prompt explains the six levels, and the model must write
+// to the target. The batch is split evenly across the six levels, so the
+// question count must be a multiple of 6 (12 = 2 per level).
+// The level guidelines are Eric's wording from js/bloom_structured_prompts.js.
+// Left out of his prompt so Bloom's tests only Bloom's: "advanced ... rigorous"
+// (role-like wording), and his scaffolding / "relevant differences" lines
+// (his versions of the insertion lines removed from the shared prompt).
+// No example questions per level: deferred to Q2, to be taken from lecture
+// materials or written by instructors.
+// Each question returns its target level in bloomLevel, so scorers' level
+// sorting can be compared with the target.
+
+export const BLOOM_LEVELS = ['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create'];
+
+const BLOOMS_BLOCK = `
+# Bloom's Taxonomy Level & Pedagogical Goal
+Level Guidelines:
+- Remember: Retrieve, recall, or recognize baseline facts, function names, or syntax.
+- Understand: Explain ideas, interpret code behavior, or summarize data transformations.
+- Apply: Execute or implement a function/method in a similar or slightly modified context.
+- Analyze: Break information into parts, inspect intermediate variables, compare outputs, or debug anomalies.
+- Evaluate: Justify a decision, select the optimal approach among alternatives, or critique a methodology.
+- Create: Design a novel data pipeline, combine multiple functions, or build an original transformation from scratch.
+
+Target Levels: write exactly {per_level} questions for each of the six levels (Remember, Understand, Apply, Analyze, Evaluate, Create), {count} questions in total. Ensure each generated question strictly matches the cognitive demand of its target Bloom's Taxonomy level. Put the target level of each question in bloomLevel.
+`;
+
+const BLOOM_FIELD = {
+  bloomLevel: {
+    schema: { type: 'string', enum: BLOOM_LEVELS },
+    example: '"Remember" | "Understand" | "Apply" | "Analyze" | "Evaluate" | "Create"',
+  },
+};
+
+export function buildBloomsBlock(count) {
+  if (!Number.isInteger(count) || count % BLOOM_LEVELS.length !== 0) {
+    throw new Error(`Bloom's needs a question count that is a multiple of 6 (6, 12, 18, ...), one share per level. You asked for ${count}.`);
+  }
+  return fillTemplate(BLOOMS_BLOCK, { per_level: count / BLOOM_LEVELS.length, count });
+}
+
+async function runBlooms({ files, topicMap, count, request, call }) {
+  const prompt = buildQuestionPrompt({
+    baseline: 'revised', files, topicMap, count, request,
+    addOn: buildBloomsBlock(count),
+    extraFields: BLOOM_FIELD,
+  });
+  const result = await call({ prompt, schema: questionSchema(BLOOM_FIELD), step: 'questions' });
+  const questions = parseQuestions(result.text, { topicMap, files });
+
+  // How many questions the model actually wrote per target level, to check
+  // against the preset split.
+  const levelCounts = Object.fromEntries(BLOOM_LEVELS.map((level) => [level, 0]));
+  for (const question of questions) {
+    if (question.bloomLevel in levelCounts) levelCounts[question.bloomLevel] += 1;
+  }
+  return { questions, levelCounts };
+}
+
 // ---------- The dropdown ----------
 
 export const CONDITIONS = {
   contentgen: { label: 'ContentGen baseline (generalized)', run: (args) => runBaseline('contentgen', args) },
   revised: { label: 'Revised baseline (topic summaries)', run: (args) => runBaseline('revised', args) },
   dc: { label: 'Revised + DC (divergent-convergent)', run: runDc },
+  blooms: { label: "Revised + Bloom's (target levels)", run: runBlooms },
   ...Object.fromEntries(
     Object.entries(ROLES).map(([id, role]) => [
       `role-${id}`,

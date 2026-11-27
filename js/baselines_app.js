@@ -478,6 +478,13 @@ function renderQuestion(question) {
   meta.className = 'sheet-source';
   meta.textContent = `Topic: ${question.topic} | ${question.source}`;
   item.append(label, meta);
+  // Bloom's questions show their target level.
+  if (question.bloomLevel) {
+    const level = document.createElement('p');
+    level.className = 'sheet-source';
+    level.textContent = `Target Bloom's level: ${question.bloomLevel}`;
+    item.append(level);
+  }
   // DC questions show the brainstormed idea they used.
   if (question.ideaId !== undefined) {
     const idea = document.createElement('p');
@@ -511,6 +518,11 @@ function renderBatch(questions, { model, fileNames, record }) {
   source.textContent = fileNames.length
     ? `Made with ${model} from ${fileNames.join(', ')}`
     : `Made with ${model}`;
+  // Bloom's: how many questions the model wrote per target level.
+  if (record.levelCounts) {
+    source.textContent += `. Questions per target level: ${Object.entries(record.levelCounts)
+      .map(([level, n]) => `${level} ${n}`).join(', ')}`;
+  }
  
   const list = document.createElement('ol');
   list.className = 'questions';
@@ -582,7 +594,7 @@ async function generate(event) {
     return;
   }
  
-  const count = Number(ui.count.value) || 5;
+  const count = Number(ui.count.value) || 12;
   const fileNames = state.files.map((file) => file.name);
  
   setBusy(true, 'Reading course files');
@@ -603,10 +615,10 @@ async function generate(event) {
  
     const call = ({ prompt, schema, step }) =>
       callModel({ provider, key, model, prompt, schema, step, tracker, strategy: condition });
-    const { questions, ideas } = await CONDITIONS[condition].run({ files, topicMap, count, request, call });
+    const { questions, ideas, levelCounts } = await CONDITIONS[condition].run({ files, topicMap, count, request, call });
     const record = {
       request: tracker.id, time: new Date().toISOString(), condition, provider, model, count, fileNames,
-      userRequest: request, topicMap, ...(ideas ? { ideas } : {}), questions,
+      userRequest: request, topicMap, ...(ideas ? { ideas } : {}), ...(levelCounts ? { levelCounts } : {}), questions,
     };
     console.log('Batch', record);
     addToThread(renderBatch(questions, { model, fileNames, record }));
