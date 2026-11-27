@@ -22,17 +22,42 @@
 //   - There is no selected cell or insertion point on a website, so the
 //     response's indexToInsert is replaced by the topic name, which also lets
 //     us measure topic coverage.
+//   - "Follows a similar structure to the selected cell" and "Implements
+//     related concepts with minor but relevant differences" are removed.
+//     ContentGen writes code to insert beside a cell the instructor selected;
+//     this tool writes standalone practice questions, so there is no selected
+//     cell to imitate.
+//   - "Uses existing datasets/DataFrames from the executed variables" is merged
+//     into the step 1 scope line ("using only the concepts, functions, and
+//     datasets or data structures tied to that topic"), which already covered it.
+//   - Answers no longer have to be code. ContentGen's "Has your generated code
+//     as the correct answer", "Generate a new code example", the code-only
+//     answer template, and Question type "coding" are changed so the answer
+//     matches the question: code when the student writes or fixes code, a
+//     written explanation when the question asks why, how, or to compare.
+//     Questions stay mostly coding. "Lecture question" became "practice
+//     question" (standalone practice, not lecture insertion).
 //   - The JSON escaping rules are dropped because the provider's structured
 //     output enforces valid JSON (same as the current tool).
 //   - The "# Batch Instructions" section and "Number of questions" line from
 //     the current tool are kept, so one call returns the whole batch.
+//
+// Strategies (strategies.js) build on the revised baseline through these hooks
+// and change nothing else in the prompt:
+//   role         { perspective, style }: a "# Role & Pedagogical Style" block
+//                placed right after ContentGen's unchanged opening line, worded
+//                as a perspective so there is still one "You are" statement
+//                (Roles strategy only)
+//   addOn        a block placed just before the response format
+//   extraFields  extra output fields (e.g. ideaId), added to the schema and to
+//                the response format example
 
 import { fillTemplate } from './prompts.js';
 import { dataSetup, describeSources, topicExcerpt } from './topic_map.js';
 
 const PROMPT_QUESTION = `
 # Task Definition
-You are an educational content generator analyzing course material ({material_description}) to create related practice exercises.
+{task_definition}
 
 # Context
 I will provide you with:
@@ -41,21 +66,18 @@ I will provide you with:
 # Instructions
 1. {step_one}
 
-2. Generate a new code example that:
+2. When a question involves code, write new code that:
    - Do not repeat the same code as the material!
-   - Follows a similar structure to the related code in the material
-   - Implements related concepts with minor but relevant differences
-   - Uses existing datasets or data structures from the material
    - Uses the same language and libraries as the material (for example, pandas (pd) or babypandas (bpd)), and assumes the libraries the material imports are already imported, so no import lines are needed
 
-3. Create a concise lecture question that:
+3. Create a concise practice question that:
    - Is directly related to the course material
-   - Has your generated code as the correct answer
+   - Has a complete, correct answer that matches what the question asks: code if the question asks the student to write, complete, or fix code; a written explanation (with code if it helps) if the question asks why, how, what happens, or to compare or choose
    - Is appropriate for the specified question type
 
 # Batch Instructions
 Generate the number of questions listed under Number of questions, and follow the instructions above for each one. Make the questions different from each other: each question must cover a different concept, function, or dataset, or ask the student to do a different task. Do not write two questions with the same answer code.
-
+{add_on}
 # Response Format
 Respond with ONLY a valid JSON string in this exact format (DO NOT add anything extra to the response):
 {{
@@ -63,7 +85,7 @@ Respond with ONLY a valid JSON string in this exact format (DO NOT add anything 
     {{
   "topic": "Name of the topic from the structure this question is based on",
   "title": "Brief descriptive title for this question",
-  "summary": "Question: [Your question here]\\n\\nAnswer:\\n\`\`\`{language}\\n[Your code here]\\n\`\`\`"
+  "summary": "Question: [Your question here]\\n\\nAnswer:\\n[Your answer: code in a \`\`\`{language} block, a written explanation, or both]"{extra_format}
     }}
   ]
 }}
@@ -89,20 +111,17 @@ const STEP_ONE = {
   contentgen: `Analyze the full material using both \`material_content\` and \`material_structure\` to determine the context for the questions:
    - Use the user's request and the structure to identify which topic (from the material structure) each question belongs to.
    - Consider the surrounding text and code units to understand the educational goal, concepts being taught, and the logical scope of the topic.
-   - Ensure that any generated question remains within the bounds of that topic, leveraging relevant concepts, functions, or datasets tied to that topic only.`,
+   - Ensure that any generated question remains within the bounds of that topic, using only the concepts, functions, and datasets or data structures tied to that topic.`,
   revised: `Use the topic summaries to determine the context for the questions:
    - Use the user's request and the topic summaries to identify which topic each question belongs to.
    - Consider the topic's excerpt to understand the educational goal, concepts being taught, and the logical scope of the topic.
-   - Ensure that any generated question remains within the bounds of that topic, leveraging relevant concepts, functions, or datasets tied to that topic only.`,
+   - Ensure that any generated question remains within the bounds of that topic, using only the concepts, functions, and datasets or data structures tied to that topic.`,
 };
 
-export const BASELINES = {
-  contentgen: 'ContentGen baseline (generalized)',
-  revised: 'Revised baseline (topic summaries)',
-};
 
-// ContentGen hard-codes 'coding' in src/index.ts.
-const QUESTION_TYPE = 'coding';
+// ContentGen hard-codes 'coding' in src/index.ts. Changed so the answer can
+// match the question (see the header notes).
+const QUESTION_TYPE = 'mostly coding; some conceptual questions are allowed';
 const NO_SELECTED_UNIT = '(No unit selected. Use the User question to choose the relevant topic and units.)';
 const DEFAULT_REQUEST = 'Generate practice questions based on this material.';
 
@@ -183,10 +202,23 @@ function revisedDetails({ files, topicMap, count, request }) {
   ].join('\n');
 }
 
-export function buildQuestionPrompt({ baseline, files, topicMap, count, request }) {
+// extraFields: { name: { schema, example } }, e.g.
+//   { ideaId: { schema: { type: 'integer' }, example: '<id of the idea used>' } }
+export function buildQuestionPrompt({ baseline, files, topicMap, count, request, role = null, addOn = '', extraFields = {} }) {
+  const material = describeMaterial(files);
+  // ContentGen's opening is always kept as is. The Roles strategy adds one block after it.
+  const opening = `You are an educational content generator analyzing course material (${material}) to create related practice exercises.`;
+  const taskDefinition = role
+    ? `${opening}\n\n# Role & Pedagogical Style\nWrite these questions from the perspective of ${role.perspective}\n${role.style}`
+    : opening;
   const details = baseline === 'revised' ? revisedDetails : contentgenDetails;
+  const extraFormat = Object.entries(extraFields)
+    .map(([name, field]) => `,\n  "${name}": ${field.example}`)
+    .join('');
   return fillTemplate(PROMPT_QUESTION, {
-    material_description: describeMaterial(files),
+    add_on: addOn ? `\n${addOn.trim()}\n` : '',
+    extra_format: extraFormat,
+    task_definition: taskDefinition,
     context_list: CONTEXT[baseline],
     step_one: STEP_ONE[baseline],
     language: files.find((file) => file.language)?.language ?? 'python',
@@ -194,26 +226,32 @@ export function buildQuestionPrompt({ baseline, files, topicMap, count, request 
   });
 }
 
-export const QUESTION_SCHEMA = {
-  type: 'object',
-  properties: {
-    questions: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          topic: { type: 'string' },
-          title: { type: 'string' },
-          summary: { type: 'string' },
+export function questionSchema(extraFields = {}) {
+  const properties = {
+    topic: { type: 'string' },
+    title: { type: 'string' },
+    summary: { type: 'string' },
+    ...Object.fromEntries(Object.entries(extraFields).map(([name, field]) => [name, field.schema])),
+  };
+  return {
+    type: 'object',
+    properties: {
+      questions: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties,
+          required: Object.keys(properties),
+          additionalProperties: false,
         },
-        required: ['topic', 'title', 'summary'],
-        additionalProperties: false,
       },
     },
-  },
-  required: ['questions'],
-  additionalProperties: false,
-};
+    required: ['questions'],
+    additionalProperties: false,
+  };
+}
+
+export const QUESTION_SCHEMA = questionSchema();
 
 // Splits each "Question: ... Answer: ..." summary, like the current tool, and
 // looks up the topic in the topic map so each question carries where its
@@ -237,7 +275,9 @@ export function parseQuestions(text, { topicMap, files }) {
   return items.map((item) => {
     const parts = item.summary.match(/^\s*Question:\s*([\s\S]*?)\s*Answer:\s*([\s\S]*)$/i);
     const topic = byName.get((item.topic ?? '').trim().toLowerCase());
+    const { topic: _topic, title: _title, summary: _summary, ...extra } = item;
     return {
+      ...extra,
       title: item.title,
       topic: item.topic,
       source: topic ? describeSources(topic, files) : '(topic not in the topic map)',

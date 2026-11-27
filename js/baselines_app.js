@@ -11,7 +11,7 @@ import { PROVIDERS } from './providers.js';
 import { readCourseFile } from './files.js';
 import { estimateCost, priceLabel } from './pricing.js';
 import { TOPIC_MAP_SCHEMA, buildTopicMapPrompt, describeSources, parseTopicMap, uncoveredUnits } from './topic_map.js';
-import { BASELINES, QUESTION_SCHEMA, buildQuestionPrompt, parseQuestions } from './question_prompts.js';
+import { CONDITIONS } from './strategies.js';
  
 const element = (id) => document.getElementById(id);
  
@@ -477,7 +477,15 @@ function renderQuestion(question) {
   const meta = document.createElement('p');
   meta.className = 'sheet-source';
   meta.textContent = `Topic: ${question.topic} | ${question.source}`;
-  item.append(label, meta, richText(question.question ?? ''));
+  item.append(label, meta);
+  // DC questions show the brainstormed idea they used.
+  if (question.ideaId !== undefined) {
+    const idea = document.createElement('p');
+    idea.className = 'sheet-source';
+    idea.textContent = question.idea ? `Idea ${question.ideaId}: ${question.idea}` : 'Idea: none used';
+    item.append(idea);
+  }
+  item.append(richText(question.question ?? ''));
  
   const answer = document.createElement('div');
   answer.className = 'answer';
@@ -496,7 +504,7 @@ function renderBatch(questions, { model, fileNames, record }) {
   sheet.className = 'sheet';
  
   const heading = document.createElement('h2');
-  heading.textContent = `Practice questions (${BASELINES[record.baseline]})`;
+  heading.textContent = `Practice questions (${CONDITIONS[record.condition].label})`;
  
   const source = document.createElement('p');
   source.className = 'sheet-source';
@@ -587,20 +595,18 @@ async function generate(event) {
   try {
     if (state.files.length === 0) throw new Error('Add a course file first, so the topic map can be made.');
     const files = state.files;
-    const baseline = ui.strategy.value;
-    tracker.strategy = baseline;
+    const condition = ui.strategy.value;
+    tracker.strategy = condition;
     const topicMap = await getSummary({ provider, key, model, tracker });
  
     setBusy(true, 'Generating');
  
-    const prompt = buildQuestionPrompt({ baseline, files, topicMap, count, request });
-    const result = await callModel({
-      provider, key, model, prompt, schema: QUESTION_SCHEMA, step: 'questions', tracker, strategy: baseline,
-    });
-    const questions = parseQuestions(result.text, { topicMap, files });
+    const call = ({ prompt, schema, step }) =>
+      callModel({ provider, key, model, prompt, schema, step, tracker, strategy: condition });
+    const { questions, ideas } = await CONDITIONS[condition].run({ files, topicMap, count, request, call });
     const record = {
-      request: tracker.id, time: new Date().toISOString(), baseline, provider, model, count, fileNames,
-      userRequest: request, topicMap, questions,
+      request: tracker.id, time: new Date().toISOString(), condition, provider, model, count, fileNames,
+      userRequest: request, topicMap, ...(ideas ? { ideas } : {}), questions,
     };
     console.log('Batch', record);
     addToThread(renderBatch(questions, { model, fileNames, record }));
@@ -619,10 +625,10 @@ async function generate(event) {
  
 function renderStrategies() {
   ui.strategy.replaceChildren(
-    ...Object.entries(BASELINES).map(([id, label]) => new Option(label, id))
+    ...Object.entries(CONDITIONS).map(([id, condition]) => new Option(condition.label, id))
   );
   const saved = storageGet('localStorage', 'pqg.strategy');
-  if (saved in BASELINES) ui.strategy.value = saved;
+  if (saved in CONDITIONS) ui.strategy.value = saved;
   ui.strategy.addEventListener('change', () => storageSet('localStorage', 'pqg.strategy', ui.strategy.value));
 }
 

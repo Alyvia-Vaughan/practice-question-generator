@@ -11,6 +11,7 @@ import { readCourseFile } from '../js/files.js';
 import { buildTopicMapPrompt, parseTopicMap, describeSources } from '../js/topic_map.js';
 import { buildQuestionPrompt, parseQuestions } from '../js/question_prompts.js';
 import { buildStructurePrompt, buildQuestionPrompt as originalQuestionPrompt } from '../js/prompts.js';
+import { buildBrainstormPrompt, ideaList, ROLES } from '../js/strategies.js';
 
 const print = process.argv.includes('--print');
 const fixture = async (name) => new File([await readFile(new URL(`./fixtures/${name}`, import.meta.url))], name);
@@ -84,7 +85,46 @@ const questions = parseQuestions(fakeResponse, { topicMap, files });
 check(questions[0].source.includes('cell 5') && questions[0].answer.includes('count()'), 'parsed questions carry topic location, question, and answer');
 check(questions[1].source === '(topic not in the topic map)', 'a topic name not in the map is flagged');
 
+// DC: brainstorm prompt and convergent block
+const brainstorm = buildBrainstormPrompt({ files, topicMap, count: 10 });
+check(brainstorm.includes('Ignore the required programming concepts'), 'DC brainstorm keeps the CreativeDC divergent wording');
+check(brainstorm.includes("exo = bpd.read_csv('data/exoplanets.csv')"), 'DC brainstorm sees the units that create the datasets');
+check(!brainstorm.includes("types.plot(kind='barh'"), 'DC brainstorm does not see the lecture code examples');
+check(!/You are a .*(professor|teacher)|Bloom/i.test(brainstorm), 'DC brainstorm has no role or Bloom content');
+
+const ideas = [
+  { id: 1, topic: 'Grouping', idea: 'Which detection method finds the heaviest planets?' },
+  { id: 2, topic: 'grouping', idea: 'Do planet types differ by decade?' },
+  { id: 3, topic: 'Scatter plots', idea: 'Do far planets look bigger?' },
+];
+const list = ideaList(ideas, topicMap);
+check(list.includes('Grouping:\n  1.') && list.includes('  2. Do planet types'), 'ideas are grouped under their topic (topic name case ignored)');
+const dcPrompt = buildQuestionPrompt({
+  baseline: 'revised', files, topicMap, count: 10, request: '',
+  addOn: `# Brainstormed Ideas\n${list}`,
+  extraFields: { ideaId: { schema: { type: 'integer' }, example: '<id>' } },
+});
+check(dcPrompt.startsWith(revised.slice(0, revised.indexOf('# Response Format'))), 'DC prompt is the revised prompt with the ideas added before the response format');
+check(dcPrompt.includes('"ideaId": <id>'), 'DC response format asks for ideaId');
+
+// Roles: only the opening changes
+check(revised.includes('You are an educational content generator analyzing course material (lecture.ipynb, a Jupyter notebook)'), 'baselines keep ContentGen\'s opening line');
+check(Object.keys(ROLES).join() === 'professor,researcher,ta,peer', 'roles are professor, researcher, TA, peer');
+const afterOpening = (prompt) => prompt.slice(prompt.indexOf('# Context'));
+for (const [id, role] of Object.entries(ROLES)) {
+  const rolePrompt = buildQuestionPrompt({ baseline: 'revised', files, topicMap, count: 10, request: '', role });
+  const opening = revised.split('# Context')[0].trim();
+  const ok = rolePrompt.startsWith(revised.slice(0, revised.indexOf(opening) + opening.length))
+    && rolePrompt.includes(`Write these questions from the perspective of ${role.perspective}`)
+    && (rolePrompt.match(/You are /g) ?? []).length === (revised.match(/You are /g) ?? []).length
+    && afterOpening(rolePrompt) === afterOpening(revised);
+  check(ok, `role ${id}: ContentGen opening kept, one role block added after it, rest word for word`);
+}
+
 if (print) {
+  console.log('\n===== ROLE (TA) QUESTION PROMPT, OPENING =====\n',
+    buildQuestionPrompt({ baseline: 'revised', files, topicMap, count: 10, request: '', role: ROLES.ta }).split('# Context')[0]);
+  console.log('\n===== DC BRAINSTORM PROMPT =====\n', brainstorm);
   console.log('\n===== TOPIC MAP PROMPT =====\n', topicMapPrompt);
   console.log('\n===== CONTENTGEN BASELINE QUESTION PROMPT =====\n', contentgen);
   console.log('\n===== REVISED BASELINE QUESTION PROMPT =====\n', revised);
