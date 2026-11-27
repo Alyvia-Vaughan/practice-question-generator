@@ -19,7 +19,7 @@
     <aside class="setup">
       <header class="brand">
         <h1>Practice Question Generator</h1>
-        <p>Turn course files into practice questions.</p>
+        <p>Generate practice questions from course files and compare prompting strategies.</p>
       </header>
  
       <section aria-labelledby="keys-heading">
@@ -92,12 +92,16 @@
         <textarea id="prompt-input" rows="2" placeholder="Example: Questions on groupby and aggregation, medium difficulty"></textarea>
         <div class="composer-row">
           <label class="count">
-            <span>Questions</span>
-            <input id="question-count" type="number" min="1" max="10" value="5">
+            <span>Condition</span>
+            <select id="strategy-select"></select>
           </label>
-          <p class="hint">Each request starts fresh and doesn't include earlier questions.</p>
+          <label class="count">
+            <span>Questions</span>
+            <input id="question-count" type="number" min="1" max="30" value="12">
+          </label>
           <button id="generate-button" type="submit">Generate questions</button>
         </div>
+        <p class="hint hint-below">Each request starts fresh and doesn't include earlier questions.</p>
       </form>
     </main>
   </div>

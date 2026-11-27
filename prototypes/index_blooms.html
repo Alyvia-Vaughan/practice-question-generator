@@ -7,19 +7,20 @@
   <!-- Limits this page to its own scripts and the two model APIs, which helps protect pasted API keys. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://generativelanguage.googleapis.com https://api.openai.com; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Practice Question Generator (Baselines)</title>
+  <title>Practice Question Generator (Bloom's Edition)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="css/style.css">
-  <script type="module" src="js/baselines_app.js"></script>
+  <link rel="stylesheet" href="../css/style.css">
+  <!-- Updated script reference -->
+  <script type="module" src="js/bloom_structured_app.js"></script>
 </head>
 <body>
   <div class="layout">
     <aside class="setup">
       <header class="brand">
         <h1>Practice Question Generator</h1>
-        <p>Compare the generalized ContentGen baseline with the revised baseline.</p>
+        <p>Turn course files into structured Bloom's Taxonomy practice questions.</p>
       </header>
  
       <section aria-labelledby="keys-heading">
@@ -49,7 +50,6 @@
         <h2 id="model-heading">Model</h2>
         <label class="visually-hidden" for="model-select">Choose a model</label>
         <select id="model-select"></select>
-        <p class="note">Prices are dollars per 1M input / output tokens on a paid key.</p>
       </section>
  
       <section aria-labelledby="files-heading">
@@ -83,28 +83,37 @@
       <div class="thread" id="thread" aria-live="polite">
         <div class="empty" id="empty-state">
           <h2>Create your first practice set</h2>
-          <p>Add an API key and a course file, then describe the questions you want.</p>
+          <p>Add an API key and a course file, select a Bloom's level, then describe the questions you want.</p>
         </div>
       </div>
  
       <form class="composer" id="composer">
         <label class="visually-hidden" for="prompt-input">Describe the questions you want</label>
-        <textarea id="prompt-input" rows="2" placeholder="Example: Questions on groupby and aggregation, medium difficulty"></textarea>
+        <textarea id="prompt-input" rows="2" placeholder="Example: Questions on groupby and aggregation"></textarea>
+        
         <div class="composer-row">
+          <!-- Added Bloom's Taxonomy Level Selector -->
           <label class="count">
-            <span>Condition</span>
-            <select id="strategy-select"></select>
+            <span>Bloom's Level</span>
+            <select id="blooms-level-select">
+              <option value="Remember">Remember</option>
+              <option value="Understand">Understand</option>
+              <option value="Apply" selected>Apply</option>
+              <option value="Analyze">Analyze</option>
+              <option value="Evaluate">Evaluate</option>
+              <option value="Create">Create</option>
+            </select>
           </label>
+ 
           <label class="count">
             <span>Questions</span>
-            <input id="question-count" type="number" min="1" max="30" value="12">
+            <input id="question-count" type="number" min="1" max="10" value="5">
           </label>
+          
           <button id="generate-button" type="submit">Generate questions</button>
         </div>
-        <p class="hint hint-below">Each request starts fresh and doesn't include earlier questions.</p>
       </form>
     </main>
   </div>
 </body>
 </html>
- 

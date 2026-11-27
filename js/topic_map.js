@@ -14,7 +14,7 @@
 // The model returns unit numbers. Code (not the model) turns them back into
 // text with topicExcerpt and dataSetup below.
 
-import { fillTemplate } from './prompts.js';
+import { fillTemplate } from './template.js';
 
 const PROMPT_TOPIC_MAP = `
 # Task:

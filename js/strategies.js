@@ -11,7 +11,7 @@
 // All conditions share the topic map made at upload. `call` sends one prompt
 // and records its tokens and cost under a step name.
 
-import { fillTemplate } from './prompts.js';
+import { fillTemplate } from './template.js';
 import { dataSetup } from './topic_map.js';
 import { buildQuestionPrompt, parseQuestions, questionSchema } from './question_prompts.js';
 

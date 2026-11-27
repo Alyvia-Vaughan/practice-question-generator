@@ -52,7 +52,7 @@
 //   extraFields  extra output fields (e.g. ideaId), added to the schema and to
 //                the response format example
 
-import { fillTemplate } from './prompts.js';
+import { fillTemplate } from './template.js';
 import { dataSetup, describeSources, topicExcerpt } from './topic_map.js';
 
 const PROMPT_QUESTION = `

@@ -1,17 +1,10 @@
 
-// Baselines page: compares the generalized ContentGen baseline with our revised
-// baseline. Both use the same topic map (topic_map.js), made once when files
-// are uploaded, and the same question prompt (question_prompts.js); they differ
-// only in the material the question call is given.
-// Copied from app.js; the changes are the topic map step, the baseline
-// dropdown, the topic and source shown on each question, and a Copy JSON
-// button on each batch.
+// Connects the page to the file reader, prompt builder, and model providers.
  
-import { PROVIDERS } from './providers.js';
-import { readCourseFile } from './files.js';
-import { estimateCost, priceLabel } from './pricing.js';
-import { TOPIC_MAP_SCHEMA, buildTopicMapPrompt, describeSources, parseTopicMap, uncoveredUnits } from './topic_map.js';
-import { CONDITIONS } from './strategies.js';
+import { PROVIDERS } from '../../js/providers.js';
+import { readCourseFile } from '../../js/files.js';
+import { estimateCost, priceLabel } from '../../js/pricing.js';
+import { QUESTION_SCHEMA, buildQuestionPrompt, buildStructurePrompt, parseBatch } from './prompts.js';
  
 const element = (id) => document.getElementById(id);
  
@@ -21,7 +14,6 @@ const ui = {
   composer: element('composer'),
   prompt: element('prompt-input'),
   count: element('question-count'),
-  strategy: element('strategy-select'),
   generate: element('generate-button'),
   model: element('model-select'),
   remember: element('remember-keys'),
@@ -34,9 +26,7 @@ const ui = {
  
 const state = {
   files: [],
-  // { model, summary } for the current files. Cleared when files change.
-  summary: null,
-  summaryRun: null,
+  structure: null,
   models: Object.fromEntries(
     Object.entries(PROVIDERS).map(([id, provider]) => [id, [...provider.defaultModels]])
   ),
@@ -137,7 +127,7 @@ function renderUsage() {
   const notes = [];
   if (lastRequest) {
     const parts = lastRequest.calls.map((call) => `${call.step} ${formatCount(call.total)}`);
-    if (lastRequest.cachedSummary) parts.unshift('topic map cached');
+    if (lastRequest.cachedStructure) parts.unshift('structure cached');
     if (parts.length) notes.push(`Last message: ${parts.join(', ')}.`);
   }
   notes.push(
@@ -152,7 +142,7 @@ function renderUsage() {
 // the stage (for example "structure" or "questions") so strategies with
 // several calls can be compared call by call. `tracker` collects the calls
 // made for one message.
-async function callModel({ provider, key, model, prompt, schema, step, tracker, strategy = '' }) {
+async function callModel({ provider, key, model, prompt, schema, step, tracker }) {
   const result = await PROVIDERS[provider].generate({ key, model, prompt, schema });
   const usage = normalizeUsage(result.usage);
   const entry = {
@@ -160,7 +150,6 @@ async function callModel({ provider, key, model, prompt, schema, step, tracker, 
     request: tracker?.id ?? '',
     provider,
     model,
-    strategy,
     step,
     questions: tracker?.count ?? '',
     ...usage,
@@ -172,7 +161,7 @@ async function callModel({ provider, key, model, prompt, schema, step, tracker, 
 }
  
 function usageCsv() {
-  const columns = ['time', 'request', 'provider', 'model', 'strategy', 'step', 'questions', 'input', 'output', 'thinking', 'total', 'cost'];
+  const columns = ['time', 'request', 'provider', 'model', 'step', 'questions', 'input', 'output', 'thinking', 'total', 'cost'];
   const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
   return [columns.join(','), ...usageLog.map((row) => columns.map((c) => escape(row[c])).join(','))].join('\n');
 }
@@ -279,7 +268,7 @@ function renderFiles() {
       remove.setAttribute('aria-label', `Remove ${file.name}`);
       remove.addEventListener('click', () => {
         state.files = state.files.filter((other) => other !== file);
-        clearSummary();
+        state.structure = null;
         renderFiles();
       });
  
@@ -296,113 +285,6 @@ function renderFiles() {
   );
 }
  
-function clearSummary() {
-  state.summary = null;
-  state.summaryRun = null;
-  renderSummary();
-}
-
-// Shows what the summary found, so you can check topics and locations before
-// generating. Built with textContent only, like the rest of the page.
-function renderSummary(status = '') {
-  let panel = document.getElementById('summary-panel');
-  if (!panel) {
-    panel = document.createElement('div');
-    panel.id = 'summary-panel';
-    panel.className = 'summary-panel';
-    ui.fileList.after(panel);
-  }
-  panel.replaceChildren();
-
-  if (status) {
-    const note = document.createElement('small');
-    note.textContent = status;
-    panel.append(note);
-  }
-  if (!state.summary) return;
-
-  const { summary, model } = state.summary;
-  const details = document.createElement('details');
-  const label = document.createElement('summary');
-  label.textContent = `Topic map: ${summary.topics.length} topics (${model})`;
-  details.append(label);
-
-  // One entry per topic: its name, where it is taught (what the revised
-  // baseline sends as the excerpt), and what the topic map found in it.
-  const list = document.createElement('ol');
-  for (const topic of summary.topics) {
-    const item = document.createElement('li');
-    const name = document.createElement('span');
-    name.className = 'topic-name';
-    name.textContent = topic.topic;
-    const where = document.createElement('span');
-    where.textContent = `${describeSources(topic, state.files) || 'no location'}. ` +
-      `${topic.concepts.length} concepts, ${topic.functions.length} functions; datasets: ${topic.datasets.join(', ') || 'none'}`;
-    item.append(name, where);
-    list.append(item);
-  }
-
-  const raw = document.createElement('details');
-  const rawLabel = document.createElement('summary');
-  rawLabel.textContent = 'Raw topic map JSON';
-  raw.append(rawLabel, codeBlock(JSON.stringify(summary, null, 2)));
-  const gaps = uncoveredUnits(summary, state.files);
-  const gapNote = document.createElement('p');
-  gapNote.textContent = gaps.length
-    ? `Not in any topic (the revised baseline never sends these): ${gaps.join('; ')}`
-    : 'Every part of the files is in a topic.';
-  details.append(list, gapNote, raw);
-  panel.append(details);
-}
-
-// Runs the summary once per set of files and model, and reuses it. Called when
-// files are added (if a key is ready) and again before generating if needed.
-async function getSummary({ provider, key, model, tracker }) {
-  if (state.summary?.model === model) {
-    if (tracker) tracker.cachedSummary = true;
-    return state.summary.summary;
-  }
-  if (state.summaryRun?.model === model) return state.summaryRun.promise;
-
-  const files = state.files;
-  const promise = (async () => {
-    renderSummary('Making the topic map');
-    const result = await callModel({
-      provider, key, model, prompt: buildTopicMapPrompt(files), schema: TOPIC_MAP_SCHEMA, step: 'topic map', tracker,
-      strategy: tracker?.strategy ?? '',
-    });
-    const summary = parseTopicMap(result.text, files);
-    if (state.files === files) {
-      state.summary = { model, summary };
-      renderSummary();
-    }
-    return summary;
-  })();
-
-  state.summaryRun = { model, promise };
-  try {
-    return await promise;
-  } catch (error) {
-    renderSummary(`Topic map failed: ${error.message}`);
-    throw error;
-  } finally {
-    if (state.summaryRun?.promise === promise) state.summaryRun = null;
-  }
-}
-
-// Starts the summary right after upload, so it's ready when you generate.
-function summarizeOnUpload() {
-  if (state.files.length === 0) return;
-  const { provider, model } = selectedModel();
-  const key = getKey(provider);
-  if (!key) {
-    renderSummary('The topic map will be made when you add a key and generate.');
-    return;
-  }
-  const tracker = { id: Date.now().toString(36), count: '', calls: [] };
-  getSummary({ provider, key, model, tracker }).catch(() => {});
-}
-
 async function addFiles(fileList) {
   const problems = [];
  
@@ -411,7 +293,7 @@ async function addFiles(fileList) {
       const parsed = await readCourseFile(file);
       state.files = state.files.filter((other) => other.name !== parsed.name);
       state.files.push(parsed);
-      clearSummary();
+      state.structure = null;
     } catch (error) {
       problems.push(`${file.name}: ${error.message}`);
     }
@@ -420,7 +302,6 @@ async function addFiles(fileList) {
   ui.fileError.textContent = problems.join(' ');
   ui.fileError.hidden = problems.length === 0;
   renderFiles();
-  summarizeOnUpload();
 }
  
 // Model output and course files are untrusted, so text is only ever added with
@@ -473,26 +354,7 @@ function renderQuestion(question) {
   const label = document.createElement('p');
   label.className = 'question-type';
   label.textContent = question.title || 'Question';
-
-  const meta = document.createElement('p');
-  meta.className = 'sheet-source';
-  meta.textContent = `Topic: ${question.topic} | ${question.source}`;
-  item.append(label, meta);
-  // Bloom's questions show their target level.
-  if (question.bloomLevel) {
-    const level = document.createElement('p');
-    level.className = 'sheet-source';
-    level.textContent = `Target Bloom's level: ${question.bloomLevel}`;
-    item.append(level);
-  }
-  // DC questions show the brainstormed idea they used.
-  if (question.ideaId !== undefined) {
-    const idea = document.createElement('p');
-    idea.className = 'sheet-source';
-    idea.textContent = question.idea ? `Idea ${question.ideaId}: ${question.idea}` : 'Idea: none used';
-    item.append(idea);
-  }
-  item.append(richText(question.question ?? ''));
+  item.append(label, richText(question.question ?? ''));
  
   const answer = document.createElement('div');
   answer.className = 'answer';
@@ -506,46 +368,24 @@ function renderQuestion(question) {
   return item;
 }
  
-function renderBatch(questions, { model, fileNames, record }) {
+function renderBatch(questions, { model, fileNames }) {
   const sheet = document.createElement('article');
   sheet.className = 'sheet';
  
   const heading = document.createElement('h2');
-  heading.textContent = `Practice questions (${CONDITIONS[record.condition].label})`;
+  heading.textContent = 'Practice questions';
  
   const source = document.createElement('p');
   source.className = 'sheet-source';
   source.textContent = fileNames.length
     ? `Made with ${model} from ${fileNames.join(', ')}`
     : `Made with ${model}`;
-  // Bloom's: how many questions the model wrote per target level.
-  if (record.levelCounts) {
-    source.textContent += `. Questions per target level: ${Object.entries(record.levelCounts)
-      .map(([level, n]) => `${level} ${n}`).join(', ')}`;
-  }
  
   const list = document.createElement('ol');
   list.className = 'questions';
   list.append(...questions.map(renderQuestion));
  
-  // The full record (settings, plan, questions) for checking or saving.
-  const copy = document.createElement('button');
-  copy.type = 'button';
-  copy.className = 'quiet-button';
-  copy.textContent = 'Copy JSON';
-  copy.addEventListener('click', async () => {
-    const json = JSON.stringify(record, null, 2);
-    try {
-      await navigator.clipboard.writeText(json);
-      copy.textContent = 'Copied';
-    } catch {
-      console.log(json);
-      copy.textContent = 'Printed to console';
-    }
-    setTimeout(() => (copy.textContent = 'Copy JSON'), 1500);
-  });
-
-  sheet.append(heading, source, list, copy);
+  sheet.append(heading, source, list);
   return sheet;
 }
  
@@ -576,6 +416,24 @@ function setBusy(busy, message = 'Generating') {
   ui.generate.textContent = busy ? message : 'Generate questions';
 }
  
+// Stage 1 of the structured prompt. Like ContentGen, this runs once for a set of
+// files and is reused. It runs again if the model changes, so comparisons between
+// models stay separate.
+async function getStructure({ provider, key, model, tracker }) {
+  if (state.structure?.model === model) {
+    tracker.cachedStructure = true;
+    return state.structure.text;
+  }
+ 
+  const prompt = buildStructurePrompt(state.files);
+  const text = prompt
+    ? (await callModel({ provider, key, model, prompt, step: 'structure', tracker })).text
+    : 'None';
+ 
+  state.structure = { model, text };
+  return text;
+}
+ 
 async function generate(event) {
   event.preventDefault();
   if (state.busy) return;
@@ -594,7 +452,7 @@ async function generate(event) {
     return;
   }
  
-  const count = Number(ui.count.value) || 12;
+  const count = Number(ui.count.value) || 5;
   const fileNames = state.files.map((file) => file.name);
  
   setBusy(true, 'Reading course files');
@@ -602,26 +460,18 @@ async function generate(event) {
  
   // Collects every call made for this request so the token box can show the
   // request's own cost next to the session total.
-  const tracker = { id: Date.now().toString(36), count, calls: [], cachedSummary: false };
+  const tracker = { id: Date.now().toString(36), count, calls: [], cachedStructure: false };
  
   try {
-    if (state.files.length === 0) throw new Error('Add a course file first, so the topic map can be made.');
-    const files = state.files;
-    const condition = ui.strategy.value;
-    tracker.strategy = condition;
-    const topicMap = await getSummary({ provider, key, model, tracker });
+    const structure = await getStructure({ provider, key, model, tracker });
+    const prompt = buildQuestionPrompt({ request, files: state.files, structure, count });
  
     setBusy(true, 'Generating');
  
-    const call = ({ prompt, schema, step }) =>
-      callModel({ provider, key, model, prompt, schema, step, tracker, strategy: condition });
-    const { questions, ideas, levelCounts } = await CONDITIONS[condition].run({ files, topicMap, count, request, call });
-    const record = {
-      request: tracker.id, time: new Date().toISOString(), condition, provider, model, count, fileNames,
-      userRequest: request, topicMap, ...(ideas ? { ideas } : {}), ...(levelCounts ? { levelCounts } : {}), questions,
-    };
-    console.log('Batch', record);
-    addToThread(renderBatch(questions, { model, fileNames, record }));
+    const result = await callModel({
+      provider, key, model, prompt, schema: QUESTION_SCHEMA, step: 'questions', tracker,
+    });
+    addToThread(renderBatch(parseBatch(result.text), { model, fileNames }));
     ui.prompt.value = '';
   } catch (error) {
     addToThread(errorNote(error.message));
@@ -635,15 +485,6 @@ async function generate(event) {
   }
 }
  
-function renderStrategies() {
-  ui.strategy.replaceChildren(
-    ...Object.entries(CONDITIONS).map(([id, condition]) => new Option(condition.label, id))
-  );
-  const saved = storageGet('localStorage', 'pqg.strategy');
-  if (saved in CONDITIONS) ui.strategy.value = saved;
-  ui.strategy.addEventListener('change', () => storageSet('localStorage', 'pqg.strategy', ui.strategy.value));
-}
-
 function restoreSettings() {
   ui.remember.checked = storageGet('localStorage', 'pqg.remember') === 'true';
  
@@ -708,7 +549,6 @@ function connectEvents() {
 }
  
 renderModels();
-renderStrategies();
 restoreSettings();
 connectEvents();
 renderUsage();

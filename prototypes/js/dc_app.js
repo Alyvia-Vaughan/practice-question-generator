@@ -1,8 +1,15 @@
-// Connects the page to the file reader, prompt builder, and model providers.
+// Copy of app.js for testing the Structured + divergent-convergent (DC)
+// strategy next to the structured baseline. app.js is unchanged. Differences:
+// the strategy menu, the DC flow in generate(), the brainstormed ideas shown
+// under each DC batch, and the strategy column in the usage log.
 
-import { PROVIDERS } from './providers.js';
-import { readCourseFile } from './files.js';
-import { QUESTION_SCHEMA, ROLES, buildQuestionPrompt, parseBatch } from './role_prompts.js';
+import { PROVIDERS } from '../../js/providers.js';
+import { readCourseFile } from '../../js/files.js';
+import { estimateCost, priceLabel } from '../../js/pricing.js';
+import { QUESTION_SCHEMA, buildQuestionPrompt, buildStructurePrompt, parseBatch } from './prompts.js';
+import {
+  DC_QUESTION_SCHEMA, IDEA_SCHEMA, buildBrainstormPrompt, buildDcQuestionPrompt, parseDcBatch, parseIdeas,
+} from './dc_prompts.js';
 
 const element = (id) => document.getElementById(id);
 
@@ -14,17 +21,18 @@ const ui = {
   count: element('question-count'),
   generate: element('generate-button'),
   model: element('model-select'),
-  role: element('role-select'),
   remember: element('remember-keys'),
   forget: element('forget-keys'),
   dropzone: element('dropzone'),
   fileInput: element('file-input'),
   fileList: element('file-list'),
   fileError: element('file-error'),
+  strategy: element('strategy-select'),
 };
 
 const state = {
   files: [],
+  structure: null,
   models: Object.fromEntries(
     Object.entries(PROVIDERS).map(([id, provider]) => [id, [...provider.defaultModels]])
   ),
@@ -57,6 +65,132 @@ function storageRemove(area, name) {
   }
 }
 
+// Usage tracking. Every model call goes through callModel, which records the
+// token counts the provider sends back with each response, so no extra API
+// calls are needed. The log lives in sessionStorage: it survives a page
+// refresh and clears when the tab closes (or when Reset is clicked).
+//
+// Cost is estimated per call from that call's own model and price (see
+// pricing.js), then summed, so a session that mixes Gemini and OpenAI calls
+// adds up correctly.
+const USAGE_KEY = 'pqg.usage';
+
+const tokenUi = {
+  total: element('token-total'),
+  lastTotal: element('token-last-total'),
+  requests: element('token-requests'),
+  cost: element('token-cost'),
+  note: element('token-note'),
+  copy: element('token-copy'),
+  reset: element('token-reset'),
+};
+
+function loadUsageLog() {
+  try {
+    return JSON.parse(storageGet('sessionStorage', USAGE_KEY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const usageLog = loadUsageLog();
+let lastRequest = null;
+
+const formatCount = (n) => Number(n || 0).toLocaleString();
+
+// Small costs need more decimal places to show anything at all.
+function formatCost(dollars) {
+  if (dollars === 0) return '$0.00';
+  if (dollars < 0.01) return `$${dollars.toFixed(4)}`;
+  return `$${dollars.toFixed(2)}`;
+}
+
+// Providers report total separately. If one leaves it out, add up the parts.
+function normalizeUsage(usage = {}) {
+  const input = usage.input ?? 0;
+  const output = usage.output ?? 0;
+  const thinking = usage.thinking ?? 0;
+  return { input, output, thinking, total: usage.total ?? input + output + thinking };
+}
+
+function recordUsage(entry) {
+  usageLog.push(entry);
+  storageSet('sessionStorage', USAGE_KEY, JSON.stringify(usageLog));
+  console.table([entry]);
+  renderUsage();
+}
+
+function renderUsage() {
+  const total = usageLog.reduce((sum, row) => sum + (row.total || 0), 0);
+  const cost = usageLog.reduce((sum, row) => sum + (row.cost ?? 0), 0);
+  const unpriced = [...new Set(usageLog.filter((row) => row.cost == null).map((row) => row.model))];
+
+  tokenUi.total.textContent = formatCount(total);
+  tokenUi.requests.textContent = formatCount(usageLog.length);
+  tokenUi.cost.textContent = unpriced.length ? `${formatCost(cost)}+` : formatCost(cost);
+  tokenUi.lastTotal.textContent = formatCount(lastRequest?.total ?? 0);
+
+  const notes = [];
+  if (lastRequest) {
+    const parts = lastRequest.calls.map((call) => `${call.step} ${formatCount(call.total)}`);
+    if (lastRequest.cachedStructure) parts.unshift('structure cached');
+    if (parts.length) notes.push(`Last message: ${parts.join(', ')}.`);
+  }
+  notes.push(
+    unpriced.length
+      ? `No price on file for ${unpriced.join(', ')}, so the cost leaves those calls out.`
+      : 'Cost is estimated from paid-tier prices.'
+  );
+  tokenUi.note.textContent = notes.join(' ');
+}
+
+// Wraps a provider call and records its usage and estimated cost. `step` names
+// the stage (for example "structure" or "questions") so strategies with
+// several calls can be compared call by call. `tracker` collects the calls
+// made for one message.
+async function callModel({ provider, key, model, prompt, schema, step, tracker }) {
+  const result = await PROVIDERS[provider].generate({ key, model, prompt, schema });
+  const usage = normalizeUsage(result.usage);
+  const entry = {
+    time: new Date().toISOString(),
+    request: tracker?.id ?? '',
+    provider,
+    model,
+    strategy: tracker?.strategy ?? '',
+    step,
+    questions: tracker?.count ?? '',
+    ...usage,
+    cost: estimateCost(model, usage),
+  };
+  tracker?.calls.push(entry);
+  recordUsage(entry);
+  return result;
+}
+
+function usageCsv() {
+  const columns = ['time', 'request', 'provider', 'model', 'strategy', 'step', 'questions', 'input', 'output', 'thinking', 'total', 'cost'];
+  const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  return [columns.join(','), ...usageLog.map((row) => columns.map((c) => escape(row[c])).join(','))].join('\n');
+}
+
+async function copyUsageLog() {
+  try {
+    await navigator.clipboard.writeText(usageCsv());
+    tokenUi.copy.textContent = 'Copied';
+  } catch {
+    console.log(usageCsv());
+    tokenUi.copy.textContent = 'Printed to console';
+  }
+  setTimeout(() => (tokenUi.copy.textContent = 'Copy log'), 1500);
+}
+
+function resetUsage() {
+  usageLog.length = 0;
+  lastRequest = null;
+  storageRemove('sessionStorage', USAGE_KEY);
+  renderUsage();
+}
+
 const keyName = (provider) => `pqg.key.${provider}`;
 const keyInput = (provider) => element(`key-${provider}`);
 const keyStatus = (provider) => element(`status-${provider}`);
@@ -75,17 +209,6 @@ function setStatus(provider, message, isError = false) {
   status.classList.toggle('is-error', isError);
 }
 
-function renderRoles() {
-  const previous = ui.role.value || storageGet('localStorage', 'pqg.role') || 'professor';
-  ui.role.replaceChildren();
-
-  for (const [id, role] of Object.entries(ROLES)) {
-    ui.role.append(new Option(role.label, id));
-  }
-
-  if (ROLES[previous]) ui.role.value = previous;
-}
-
 function renderModels() {
   const previous = ui.model.value || storageGet('localStorage', 'pqg.model');
   ui.model.replaceChildren();
@@ -94,7 +217,7 @@ function renderModels() {
     const group = document.createElement('optgroup');
     group.label = provider.label;
     for (const model of state.models[id]) {
-      group.append(new Option(model, `${id}::${model}`));
+      group.append(new Option(`${model} (${priceLabel(model)})`, `${id}::${model}`));
     }
     ui.model.append(group);
   }
@@ -152,7 +275,7 @@ function renderFiles() {
       remove.setAttribute('aria-label', `Remove ${file.name}`);
       remove.addEventListener('click', () => {
         state.files = state.files.filter((other) => other !== file);
-        // state.structure = null;
+        state.structure = null;
         renderFiles();
       });
 
@@ -177,7 +300,7 @@ async function addFiles(fileList) {
       const parsed = await readCourseFile(file);
       state.files = state.files.filter((other) => other.name !== parsed.name);
       state.files.push(parsed);
-      // state.structure = null;
+      state.structure = null;
     } catch (error) {
       problems.push(`${file.name}: ${error.message}`);
     }
@@ -252,46 +375,50 @@ function renderQuestion(question) {
   return item;
 }
 
-// function renderBatch(questions, { model, fileNames }) {
-//   const sheet = document.createElement('article');
-//   sheet.className = 'sheet';
-
-//   const heading = document.createElement('h2');
-//   heading.textContent = 'Practice questions';
-
-//   const source = document.createElement('p');
-//   source.className = 'sheet-source';
-//   source.textContent = fileNames.length
-//     ? `Made with ${model} from ${fileNames.join(', ')}`
-//     : `Made with ${model}`;
-
-//   const list = document.createElement('ol');
-//   list.className = 'questions';
-//   list.append(...questions.map(renderQuestion));
-
-//   sheet.append(heading, source, list);
-//   return sheet;
-// }
-
-function renderBatch(questions, { model, roleLabel, fileNames }) {
+function renderBatch(questions, { model, fileNames, strategyLabel, ideas }) {
   const sheet = document.createElement('article');
   sheet.className = 'sheet';
 
   const heading = document.createElement('h2');
-  heading.textContent = 'Practice questions';
+  heading.textContent = strategyLabel ? `Practice questions (${strategyLabel})` : 'Practice questions';
 
   const source = document.createElement('p');
   source.className = 'sheet-source';
   source.textContent = fileNames.length
-    ? `Made with ${model} (${roleLabel}) from ${fileNames.join(', ')}`
-    : `Made with ${model} (${roleLabel})`;
+    ? `Made with ${model} from ${fileNames.join(', ')}`
+    : `Made with ${model}`;
 
   const list = document.createElement('ol');
   list.className = 'questions';
   list.append(...questions.map(renderQuestion));
 
   sheet.append(heading, source, list);
+  if (ideas) sheet.append(renderIdeas(ideas, questions));
   return sheet;
+}
+
+// Shows every brainstormed idea under a DC batch, marking the ones the model
+// used, so you can check which ideas it picked and whether it favored the
+// start of the list.
+function renderIdeas(ideas, questions) {
+  const used = new Set(questions.map((question) => question.ideaId));
+  const details = document.createElement('details');
+  details.className = 'ideas';
+
+  const summary = document.createElement('summary');
+  summary.textContent = `Brainstormed ideas (${ideas.length}, ${used.size} used)`;
+
+  const list = document.createElement('ol');
+  for (const idea of ideas) {
+    const item = document.createElement('li');
+    item.value = idea.id;
+    item.textContent = `${used.has(idea.id) ? '[used] ' : ''}${idea.topic} / ${idea.dataset}: ${idea.idea}`;
+    if (used.has(idea.id)) item.className = 'idea-used';
+    list.append(item);
+  }
+
+  details.append(summary, list);
+  return details;
 }
 
 function addToThread(node) {
@@ -324,57 +451,20 @@ function setBusy(busy, message = 'Generating') {
 // Stage 1 of the structured prompt. Like ContentGen, this runs once for a set of
 // files and is reused. It runs again if the model changes, so comparisons between
 // models stay separate.
-// async function getStructure({ provider, key, model }) {
-//   if (state.structure?.model === model) return state.structure.text;
+async function getStructure({ provider, key, model, tracker }) {
+  if (state.structure?.model === model) {
+    tracker.cachedStructure = true;
+    return state.structure.text;
+  }
 
-//   const prompt = buildStructurePrompt(state.files);
-//   const text = prompt ? (await PROVIDERS[provider].generate({ key, model, prompt })).text : 'None';
+  const prompt = buildStructurePrompt(state.files);
+  const text = prompt
+    ? (await callModel({ provider, key, model, prompt, step: 'structure', tracker })).text
+    : 'None';
 
-//   state.structure = { model, text };
-//   return text;
-// }
-
-// async function generate(event) {
-//   event.preventDefault();
-//   if (state.busy) return;
-
-//   const request = ui.prompt.value.trim();
-//   if (!request && state.files.length === 0) {
-//     addToThread(errorNote('Add a course file or describe the questions you want.'));
-//     return;
-//   }
-
-//   const { provider, model } = selectedModel();
-//   const key = getKey(provider);
-//   if (!key) {
-//     addToThread(errorNote(`Add your ${PROVIDERS[provider].label} key to use ${model}.`));
-//     keyInput(provider).focus();
-//     return;
-//   }
-
-//   const count = Number(ui.count.value) || 5;
-//   const fileNames = state.files.map((file) => file.name);
-
-//   setBusy(true, 'Reading course files');
-//   addToThread(requestNote(request || `Generate ${count} questions from the course files`));
-
-//   try {
-//     const structure = await getStructure({ provider, key, model });
-//     const prompt = buildQuestionPrompt({ request, files: state.files, structure, count });
-
-//     setBusy(true, 'Generating');
-
-//     // result.usage already holds the token counts. To connect the token box,
-//     // write these values into #token-input, #token-output, and #token-total.
-//     const result = await PROVIDERS[provider].generate({ key, model, prompt, schema: QUESTION_SCHEMA });
-//     addToThread(renderBatch(parseBatch(result.text), { model, fileNames }));
-//     ui.prompt.value = '';
-//   } catch (error) {
-//     addToThread(errorNote(error.message));
-//   } finally {
-//     setBusy(false);
-//   }
-// }
+  state.structure = { model, text };
+  return text;
+}
 
 async function generate(event) {
   event.preventDefault();
@@ -394,28 +484,65 @@ async function generate(event) {
     return;
   }
 
-  const role = ui.role.value;
-  const roleLabel = ROLES[role]?.label ?? role;
   const count = Number(ui.count.value) || 5;
   const fileNames = state.files.map((file) => file.name);
 
-  setBusy(true, 'Generating');
-  addToThread(requestNote(request || `Generate ${count} questions (${roleLabel})`));
+  setBusy(true, 'Reading course files');
+  addToThread(requestNote(request || `Generate ${count} questions from the course files`));
+
+  // Collects every call made for this request so the token box can show the
+  // request's own cost next to the session total.
+  const strategy = ui.strategy.value;
+  const strategyLabel = strategy === 'dc' ? 'Structured + DC' : 'Structured';
+  const tracker = { id: Date.now().toString(36), count, strategy, calls: [], cachedStructure: false };
 
   try {
-    const prompt = buildQuestionPrompt({ role, request, files: state.files, count });
+    const structure = await getStructure({ provider, key, model, tracker });
 
-    const result = await PROVIDERS[provider].generate({ key, model, prompt, schema: QUESTION_SCHEMA });
-    addToThread(renderBatch(parseBatch(result.text), { model, roleLabel, fileNames }));
+    if (strategy === 'dc') {
+      // Divergent call: brainstorm ideas per topic from the structure.
+      setBusy(true, 'Brainstorming');
+      const brainstorm = await callModel({
+        provider, key, model, schema: IDEA_SCHEMA, step: 'brainstorm', tracker,
+        prompt: buildBrainstormPrompt({ files: state.files, structure, count }),
+      });
+      const ideas = parseIdeas(brainstorm.text);
+
+      // Convergent call: the model picks ideas and writes the questions.
+      setBusy(true, 'Generating');
+      const result = await callModel({
+        provider, key, model, schema: DC_QUESTION_SCHEMA, step: 'questions', tracker,
+        prompt: buildDcQuestionPrompt({ request, files: state.files, structure, count, ideas }),
+      });
+      const questions = parseDcBatch(result.text);
+      console.log('Brainstormed ideas', ideas, 'Ideas used', questions.map((question) => question.ideaId));
+      addToThread(renderBatch(questions, { model, fileNames, strategyLabel, ideas }));
+    } else {
+      const prompt = buildQuestionPrompt({ request, files: state.files, structure, count });
+      setBusy(true, 'Generating');
+      const result = await callModel({
+        provider, key, model, prompt, schema: QUESTION_SCHEMA, step: 'questions', tracker,
+      });
+      addToThread(renderBatch(parseBatch(result.text), { model, fileNames, strategyLabel }));
+    }
     ui.prompt.value = '';
   } catch (error) {
     addToThread(errorNote(error.message));
   } finally {
+    if (tracker.calls.length) {
+      tracker.total = tracker.calls.reduce((total, call) => total + call.total, 0);
+      lastRequest = tracker;
+      renderUsage();
+    }
     setBusy(false);
   }
 }
 
 function restoreSettings() {
+  const savedStrategy = storageGet('localStorage', 'pqg.strategy');
+  if (savedStrategy && [...ui.strategy.options].some((option) => option.value === savedStrategy)) {
+    ui.strategy.value = savedStrategy;
+  }
   ui.remember.checked = storageGet('localStorage', 'pqg.remember') === 'true';
 
   for (const provider of Object.keys(PROVIDERS)) {
@@ -449,7 +576,7 @@ function connectEvents() {
   });
 
   ui.model.addEventListener('change', () => storageSet('localStorage', 'pqg.model', ui.model.value));
-  ui.role.addEventListener('change', () => storageSet('localStorage', 'pqg.role', ui.role.value));
+  ui.strategy.addEventListener('change', () => storageSet('localStorage', 'pqg.strategy', ui.strategy.value));
 
   ui.fileInput.addEventListener('change', async () => {
     await addFiles([...ui.fileInput.files]);
@@ -467,6 +594,9 @@ function connectEvents() {
     addFiles([...event.dataTransfer.files]);
   });
 
+  tokenUi.copy.addEventListener('click', copyUsageLog);
+  tokenUi.reset.addEventListener('click', resetUsage);
+
   ui.composer.addEventListener('submit', generate);
   ui.prompt.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -477,6 +607,6 @@ function connectEvents() {
 }
 
 renderModels();
-renderRoles();
 restoreSettings();
 connectEvents();
+renderUsage();

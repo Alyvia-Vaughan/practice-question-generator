@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { readCourseFile } from '../js/files.js';
 import { buildTopicMapPrompt, parseTopicMap, describeSources } from '../js/topic_map.js';
 import { buildQuestionPrompt, parseQuestions } from '../js/question_prompts.js';
-import { buildStructurePrompt, buildQuestionPrompt as originalQuestionPrompt } from '../js/prompts.js';
+import { buildStructurePrompt, buildQuestionPrompt as originalQuestionPrompt } from '../prototypes/js/prompts.js';
 import { buildBrainstormPrompt, ideaList, ROLES, buildBloomsBlock, BLOOM_LEVELS } from '../js/strategies.js';
 
 const print = process.argv.includes('--print');
