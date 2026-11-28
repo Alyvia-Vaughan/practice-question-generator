@@ -677,3 +677,14 @@ pre code {
   font-weight: 700;
 }
  
+/* Saved for grading: one line per saved batch. */
+.grading-list {
+  margin: 0.4rem 0 0 1.2rem;
+  color: var(--on-cover-soft);
+  font-size: 0.875rem;
+}
+
+.quiet-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

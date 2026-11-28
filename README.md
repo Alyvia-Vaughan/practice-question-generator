@@ -16,6 +16,7 @@ The site runs entirely in the browser, so it can be hosted on GitHub Pages with 
 - Add Gemini and OpenAI keys, and switch between models
 - A usage box shows tokens and estimated cost per request, with a copyable log
 - Copy JSON on each batch saves its settings, topic map, and questions
+- Every batch is saved in the browser for grading; **Export for grading** downloads blind grading documents and a key (see below)
 
 ## How it works
 
@@ -45,6 +46,18 @@ These apply to every condition, so the comparison stays fair:
 - Answers match the question: code when the student writes or fixes code, a written explanation when the question asks why, how, or to compare. Questions stay mostly coding.
 - The JSON-fixing call is replaced by the provider's structured output, and a batch section lets one call return the whole batch.
 
+## Export for grading
+
+Every generated batch is saved in the browser (it survives a page refresh) and listed under **Saved for grading** in the sidebar. **Export for grading** downloads three files, named after the course file:
+
+| File | For | Contents |
+| --- | --- | --- |
+| `<file>_questions_for_grading.html` | Graders | Every question, shuffled across batches, numbered 1 to N, with its answer. No condition, target Bloom's level, DC idea, or topic. |
+| `<file>_batches_for_grading.html` | Graders, after individual grading | The same questions grouped into their batches, each under a blind letter, for grading variety. Question numbers match the first file. |
+| `<file>_grading_key.csv` | Whoever generated the questions | One row per question number: its batch letter, condition, model, topic and location, target Bloom's level, DC idea, and the batch's tokens and cost. Use it to match grades back to conditions. |
+
+Each document shows the file(s) the questions came from at the top. Export once per course file: generate every condition for that file, export, then **Clear saved batches** before the next file. Batch tokens and cost count only that batch's question calls; a topic map made in the same request is listed separately.
+
 ## Run it on your computer
 
 Pages that use JavaScript modules can't be opened by double-clicking `index.html`. Start a local server from this folder instead:
@@ -61,9 +74,10 @@ Requires [Node.js](https://nodejs.org) 20 or newer. From this folder:
 
 ```powershell
 node tests/check_baselines.mjs
+node tests/check_export.mjs
 ```
 
-It reads the sample files in `tests/fixtures/`, builds every prompt from a hand-written topic map, and checks that each condition differs from the revised baseline only by its own block. It ends with `All checks passed`. Add `--print` to see the full prompts. It doesn't call a model.
+The first reads the sample files in `tests/fixtures/`, builds every prompt from a hand-written topic map, and checks that each condition differs from the revised baseline only by its own block. Add `--print` to see the full prompts. The second checks that the grading export numbers questions without gaps, hides the condition, target level, DC idea, and topic from the grading documents, and keeps them in the key. Both end with `All checks passed` and don't call a model.
 
 ## API keys
 
@@ -85,6 +99,7 @@ Get a key from [Google AI Studio](https://aistudio.google.com/apikey) or the [Op
 | `js/topic_map.js` | Topic map prompt, plus the excerpt and data setup helpers |
 | `js/question_prompts.js` | The shared question prompt for both baselines, with hooks for strategies |
 | `js/strategies.js` | The conditions: baselines, DC, roles, and Bloom's |
+| `js/export.js` | Builds the grading documents and key from saved batches |
 | `js/template.js` | Fills placeholders in prompt templates |
 | `js/providers.js` | Gemini and OpenAI requests, plus default models |
 | `js/pricing.js` | Estimated cost per call |

@@ -10,6 +10,7 @@ import { readCourseFile } from './files.js';
 import { estimateCost, priceLabel } from './pricing.js';
 import { TOPIC_MAP_SCHEMA, buildTopicMapPrompt, describeSources, parseTopicMap, uncoveredUnits } from './topic_map.js';
 import { CONDITIONS } from './strategies.js';
+import { assignBlindIds, batchUsage, batchesDocument, exportPrefix, fileNamesOf, keyCsv, questionsDocument } from './export.js';
  
 const element = (id) => document.getElementById(id);
  
@@ -27,6 +28,10 @@ const ui = {
   dropzone: element('dropzone'),
   fileInput: element('file-input'),
   fileList: element('file-list'),
+  gradingStatus: element('grading-status'),
+  gradingList: element('grading-list'),
+  gradingExport: element('grading-export'),
+  gradingClear: element('grading-clear'),
   fileError: element('file-error'),
 };
  
@@ -619,6 +624,7 @@ async function generate(event) {
       userRequest: request, topicMap, ...(ideas ? { ideas } : {}), ...(levelCounts ? { levelCounts } : {}), questions,
     };
     console.log('Batch', record);
+    saveBatch(record, tracker);
     addToThread(renderBatch(questions, { model, fileNames, record }));
     ui.prompt.value = '';
   } catch (error) {
@@ -633,6 +639,98 @@ async function generate(event) {
   }
 }
  
+// ---------- Saved batches and export for grading (export.js) ----------
+//
+// Every generated batch is saved in localStorage, so a page refresh doesn't
+// lose it. "Export for grading" downloads the blind grading documents and the
+// key for all saved batches; "Clear saved batches" starts over (one export per
+// course file).
+
+const SAVED_KEY = 'pqg.savedBatches';
+
+function loadSaved() {
+  try {
+    return JSON.parse(storageGet('localStorage', SAVED_KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
+let savedBatches = loadSaved();
+
+function persistSaved() {
+  storageSet('localStorage', SAVED_KEY, JSON.stringify(savedBatches));
+}
+
+function saveBatch(record, tracker) {
+  savedBatches.push({
+    request: record.request,
+    time: record.time,
+    condition: record.condition,
+    conditionLabel: CONDITIONS[record.condition].label,
+    provider: record.provider,
+    model: record.model,
+    count: record.count,
+    fileNames: record.fileNames,
+    userRequest: record.userRequest,
+    ...(record.levelCounts ? { levelCounts: record.levelCounts } : {}),
+    usage: batchUsage(tracker.calls),
+    questions: record.questions.map(({ title, topic, source, question, answer, bloomLevel, ideaId, idea }) => ({
+      title, topic, source, question, answer,
+      ...(bloomLevel !== undefined ? { bloomLevel } : {}),
+      ...(ideaId !== undefined ? { ideaId, idea } : {}),
+    })),
+  });
+  persistSaved();
+  renderSaved();
+}
+
+function renderSaved() {
+  const questionCount = savedBatches.reduce((total, batch) => total + batch.questions.length, 0);
+  const files = fileNamesOf(savedBatches);
+  ui.gradingStatus.textContent = savedBatches.length
+    ? `${savedBatches.length} ${savedBatches.length === 1 ? 'batch' : 'batches'}, ${questionCount} questions, from ${files.join(', ')}`
+    : 'No batches saved yet.';
+  ui.gradingList.replaceChildren(
+    ...savedBatches.map((batch) => {
+      const item = document.createElement('li');
+      const short = batch.questions.length < batch.count ? ` (asked for ${batch.count})` : '';
+      item.textContent = `${batch.conditionLabel}: ${batch.questions.length} questions${short}`;
+      return item;
+    })
+  );
+  ui.gradingExport.disabled = savedBatches.length === 0;
+  ui.gradingClear.disabled = savedBatches.length === 0;
+}
+
+function download(name, text, type) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function exportForGrading() {
+  if (savedBatches.length === 0) return;
+  const rows = assignBlindIds(savedBatches);
+  const renderMarkdown = (text) => richText(text).outerHTML;
+  const prefix = exportPrefix(savedBatches);
+  download(`${prefix}_questions_for_grading.html`, questionsDocument(savedBatches, rows, renderMarkdown), 'text/html');
+  download(`${prefix}_batches_for_grading.html`, batchesDocument(savedBatches, rows, renderMarkdown), 'text/html');
+  // The BOM lets Excel open the CSV as UTF-8.
+  download(`${prefix}_grading_key.csv`, `\uFEFF${keyCsv(rows)}`, 'text/csv');
+}
+
+function clearSaved() {
+  if (!window.confirm('Clear all saved batches? Export first if you still need them.')) return;
+  savedBatches = [];
+  persistSaved();
+  renderSaved();
+}
+
 function renderStrategies() {
   ui.strategy.replaceChildren(
     ...Object.entries(CONDITIONS).map(([id, condition]) => new Option(condition.label, id))
@@ -705,7 +803,11 @@ function connectEvents() {
   });
 }
  
+ui.gradingExport.addEventListener('click', exportForGrading);
+ui.gradingClear.addEventListener('click', clearSaved);
+
 renderModels();
+renderSaved();
 renderStrategies();
 restoreSettings();
 connectEvents();
