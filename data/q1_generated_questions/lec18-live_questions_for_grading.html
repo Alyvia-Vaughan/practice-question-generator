@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Questions for grading</title>
+<style>
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2430; }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.2rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid #1f2430; }
+  .meta { color: #555; margin: 0.15rem 0; }
+  .question { margin: 1.5rem 0; padding: 1rem 1.25rem; border: 1px solid #c9ced8; border-radius: 4px; break-inside: avoid; }
+  .question h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+  .label { margin: 0.75rem 0 0.25rem; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: #555; }
+  pre { background: #f3f4f7; padding: 0.75rem 1rem; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
+  code { font: 0.9rem/1.45 ui-monospace, Consolas, monospace; }
+  p code { background: #f3f4f7; padding: 0.05rem 0.3rem; border-radius: 3px; }
+  @media print { body { margin: 0; } h2 { break-before: page; } }
+</style>
+</head>
+<body>
+<h1>Questions for grading</h1>
+<p class="meta"><strong>Generated from:</strong> lec18-live.ipynb</p>
+<p class="meta">48 questions in 8 batches. Exported 11/27/2026, 7:09:35 PM.</p>
+<p class="meta">Grade each question on its own. Record the question number with each grade.</p>
+<div class="question">
+<h3>Question 1</h3>
+<div class="label">Question</div>
+<div class="rich"><p>We need to build a <code>Pipeline</code> that takes text from a column called <code>'review'</code> and feeds it into a <code>RandomForestClassifier</code>. How do we set up this pipeline with <code>CountVectorizer</code> and fit it using <code>X_train</code> and <code>y_train</code>?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.pipeline import Pipeline
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.ensemble import RandomForestClassifier
+
+pl = Pipeline([
+    ('cv', CountVectorizer()),
+    ('clf', RandomForestClassifier(random_state=42))
+])
+
+pl.fit(X_train['review'], y_train)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 2</h3>
+<div class="label">Question</div>
+<div class="rich"><p>If we increase our decision threshold from 0.5 to 0.8 for a logistic regression model, what happens to our precision and recall? Why?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Precision generally increases while recall decreases. Raising the threshold means we require higher confidence before predicting a positive class (1). This results in fewer positive predictions and fewer false positives (making the denominator for precision smaller). However, we will miss more actual positives, increasing false negatives and lowering our recall.</p></div>
+</div>
+<div class="question">
+<h3>Question 3</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Assume <code>logistic_clf</code> is a fitted <code>LogisticRegression</code> model, and <code>X_test</code> contains your test features. Write code to obtain the predicted probabilities that each sample in <code>X_test</code> belongs to the positive class (class <code>1</code>).</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>probs_positive = logistic_clf.predict_proba(X_test)[:, 1]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 4</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you are evaluating a binary classifier and notice that your model has a very high number of False Positives. Which evaluation metric (Precision or Recall) will be most severely impacted in a negative way, and why?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Precision will be negatively impacted because precision is defined as $\frac{TP}{TP + FP}$. As the number of false positives ($FP$) increases while true positives ($TP$) remain constant, the denominator increases, driving the precision score down.</p></div>
+</div>
+<div class="question">
+<h3>Question 5</h3>
+<div class="label">Question</div>
+<div class="rich"><p>You are given the following confusion matrix for a binary classifier:</p><p>| | Predicted Negative | Predicted Positive |
+| --- | --- | --- |
+| **Actually Negative** | TN = 85 | FP = 15 |
+| **Actually Positive** | FN = 10 | TP = 90 |</p><p>Calculate the classifier's precision and recall.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>- Precision: $\frac{TP}{TP + FP} = \frac{90}{90 + 15} = \frac{90}{105} \approx 0.857$
+- Recall: $\frac{TP}{TP + FN} = \frac{90}{90 + 10} = \frac{90}{100} = 0.90$</p></div>
+</div>
+<div class="question">
+<h3>Question 6</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write Python code to create a <code>Pipeline</code> named <code>text_pipeline</code> that first uses <code>CountVectorizer</code> to encode text and then fits a <code>RandomForestClassifier</code> with <code>max_depth=5</code> and <code>random_state=0</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.pipeline import Pipeline
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.ensemble import RandomForestClassifier
+
+text_pipeline = Pipeline([
+    ('cv', CountVectorizer()),
+    ('clf', RandomForestClassifier(max_depth=5, random_state=0))
+])</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 7</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write Python code using <code>sklearn</code> to construct a <code>Pipeline</code> named <code>pl</code> that first extracts text features using <code>CountVectorizer</code> and then fits a <code>RandomForestClassifier</code> with a <code>random_state</code> of 42. Then, define a dictionary of hyperparameters named <code>hyperparameters</code> to search over <code>max_depth</code> values of 5, 25, 45, and 65 for the classifier step, and set up a <code>GridSearchCV</code> object named <code>grids</code> using this pipeline and hyperparameter grid with parallel processing enabled (<code>n_jobs=-1</code>).</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>pl = Pipeline([
+    ('cv', CountVectorizer()),
+    ('clf', RandomForestClassifier(random_state=42))
+])
+hyperparameters = {
+    'clf__max_depth': [5, 25, 45, 65]
+}
+grids = GridSearchCV(
+    pl,
+    param_grid=hyperparameters,
+    n_jobs=-1
+)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 8</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why can a binary classifier achieve a deceptively high accuracy (e.g., 91%) while performing poorly on a dataset with severe class imbalance? What metrics should we examine instead?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>When a dataset has severe class imbalance (e.g., 91% of instances belong to the negative class), a trivial classifier that always predicts the majority class will achieve 91% accuracy without learning any useful patterns. Accuracy treats all correct predictions equally and ignores the distribution of classes. To evaluate the model more rigorously under class imbalance, we should examine precision, recall, the F1-score, and the confusion matrix to understand how well the model identifies the minority positive class.</p></div>
+</div>
+<div class="question">
+<h3>Question 9</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When we use <code>clf.predict_proba(X_test)</code> on a fitted <code>LogisticRegression</code> model, what do the columns represent, and how do we grab just the predicted probabilities for class 1?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p><code>predict_proba</code> returns an array of shape <code>(n_samples, 2)</code> where the first column is the probability of class 0 and the second column is the probability of class 1. To grab just the probabilities for class 1, we use:</p><pre><code>probs_class_1 = clf.predict_proba(X_test)[:, 1]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 10</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Given a precision score <code>pr</code> and a recall score <code>re</code>, write Python code to calculate the F1-score using the harmonic mean formula (without using <code>metrics.f1_score</code>).</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>f1 = 2 * pr * re / (pr + re)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 11</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Explain the conceptual difference between accuracy parity and demographic parity when evaluating the fairness of a binary classifier across a sensitive attribute group $A$.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Accuracy parity requires that the proportion of correct classifications (both true positives and true negatives combined) is equal for individuals inside group $A$ and individuals outside group $A$. In contrast, demographic parity requires that the proportion of positive predictions made by the classifier is equal across both groups, regardless of whether those predictions are actually correct according to the true labels.</p></div>
+</div>
+<div class="question">
+<h3>Question 12</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Explain the distinction between accuracy parity and demographic parity when evaluating model fairness across a sensitive attribute $A$.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Accuracy parity requires that the classifier achieves the exact same accuracy for individuals within the sensitive group ($A$) and those outside of it, meaning the proportion of correct predictions is balanced across groups. In contrast, demographic parity requires that the proportion of *positive predictions* made by the classifier is equal for both groups, regardless of whether those predictions are actually correct or whether the true labels match.</p></div>
+</div>
+<div class="question">
+<h3>Question 13</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In logistic regression, what happens to the model's precision and recall if we raise the classification threshold from 0.5 to 0.8?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Raising the classification threshold means the model must be much more confident (&gt;= 80% predicted probability) to classify an instance as positive. This typically reduces the number of positive predictions and false positives, causing precision to increase (or stay the same). Conversely, it increases the number of false negatives because many actual positive instances will now fall below the stricter threshold, causing recall to decrease.</p></div>
+</div>
+<div class="question">
+<h3>Question 14</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you have a DataFrame named news with text in a column called 'content' and binary labels in 'label'. Write code to create a CountVectorizer and extract bag-of-words features from the 'content' column using the fit_transform method, returning the resulting counts as a dense NumPy array.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.feature_extraction.text import CountVectorizer
+
+cv = CountVectorizer()
+X_counts = cv.fit_transform(news['content']).toarray()</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 15</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Explain how a logistic regression model transforms a linear regression combination into a probability output. Why cannot raw linear regression outputs directly represent probabilities in classification tasks?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Logistic regression passes the linear combination $t = w_0 + w_1 x^{(1)} + ... + w_d x^{(d)}$ through the sigmoid function $\sigma(t) = \frac{1}{1 + e^{-t}}$. This squashes any real-valued number from negative infinity to positive infinity into a bounded range between 0 and 1, which can be mathematically interpreted as probabilities. Raw linear regression outputs can range from $-\infty$ to $+\infty$, making them unsuitable to directly serve as probabilities.</p></div>
+</div>
+<div class="question">
+<h3>Question 16</h3>
+<div class="label">Question</div>
+<div class="rich"><p>How does introducing a random subset of features at each split in a random forest affect the correlation between the individual decision trees, and why is this desirable for ensemble learning?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Using a random subset of features decorrelates the individual decision trees. In ensemble learning, combining trees that have low bias, high variance, and are uncorrelated with one another ensures that averaging their predictions results in a final model with both low bias and low variance.</p></div>
+</div>
+<div class="question">
+<h3>Question 17</h3>
+<div class="label">Question</div>
+<div class="rich"><p>An automated avalanche rescue drone must never miss a trapped skier, meaning it cannot have any false negatives. If such a drone is evaluated, what metric is being maximized when the False Negative Rate is driven down to 0, and what is the value of this metric in that scenario?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>When the False Negative Rate is 0, there are no false negatives (FN = 0). Since Recall is defined as TP / (TP + FN), having no false negatives means Recall = TP / TP = 1 (or 100%).</p></div>
+</div>
+<div class="question">
+<h3>Question 18</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Given a confusion matrix where True Positives (TP) = 40, False Positives (FP) = 10, False Negatives (FN) = 5, and True Negatives (TN) = 85, write Python code to compute the precision of the classifier.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>tp = 40
+fp = 10
+precision = tp / (tp + fp)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 19</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Assume <code>clf</code> is a fitted logistic regression model and <code>X_test</code> is your test feature dataframe. Write code to obtain the predicted probabilities for both classes for all samples in <code>X_test</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>probs = clf.predict_proba(X_test)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 20</h3>
+<div class="label">Question</div>
+<div class="rich"><p>How are hyperparameters like tree depth referenced inside a <code>GridSearchCV</code> dictionary when the underlying model is part of a <code>Pipeline</code> named <code>pl</code> under the step name <code>'clf'</code>?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>They must be referenced using the double-underscore syntax representing the step name and the parameter name, such as <code>'clf__max_depth'</code>.</p></div>
+</div>
+<div class="question">
+<h3>Question 21</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write code using <code>CountVectorizer</code> to determine how many unique tokens (features) are present in a pandas Series of text documents named <code>news['content']</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>cv = CountVectorizer()
+cv.fit(news['content'])
+len(cv.vocabulary_)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 22</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose we have a pipeline <code>pl</code> containing a text vectorizer and a classifier. Write a code snippet using <code>GridSearchCV</code> to tune the <code>max_depth</code> hyperparameter of the classifier across values 5, 15, and 25, using all available CPU cores.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.model_selection import GridSearchCV
+hyperparameters = {'clf__max_depth': [5, 15, 25]}
+grids = GridSearchCV(pl, param_grid=hyperparameters, n_jobs=-1)
+grids.fit(X_train, y_train)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 23</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What do the integer values in the <code>vocabulary_</code> dictionary of a fitted <code>CountVectorizer</code> object represent?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The integer values represent the column indices corresponding to each unique word (token) in the transformed array output by the vectorizer.</p></div>
+</div>
+<div class="question">
+<h3>Question 24</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Consider a binary classification problem where a model evaluates whether emails are spam (positive class 1) or not spam (negative class 0). Suppose the confusion matrix yields 80 True Positives, 20 False Positives, 10 False Negatives, and 890 True Negatives. Calculate the precision of the classifier and explain what proportion the False Discovery Rate represents in this context.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Precision is calculated as $\frac{TP}{TP + FP} = \frac{80}{80 + 20} = \frac{80}{100} = 0.80$. The False Discovery Rate is $1 - \text{precision}$, which equals $1 - 0.80 = 0.20$. In this context, it represents the proportion of emails predicted as spam that were actually legitimate (non-spam) emails.</p></div>
+</div>
+<div class="question">
+<h3>Question 25</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In a Random Forest classifier, how does decreasing the parameter $m$ (the number of features considered at each split) affect the bias and variance of the individual decision trees within the ensemble, and what is the ultimate objective on the overall ensemble's bias and variance?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Decreasing $m$ increases the bias and decreases the variance of each individual decision tree, because each tree is forced to rely on a smaller, more restricted subset of features, making the individual trees simpler and less prone to overfitting. Simultaneously, because the trees are exposed to different subsets of features, they become less correlated with one another. When combined in an ensemble, uncorrelated trees with high variance and low bias average out to produce a random forest model that achieves both low bias and low variance.</p></div>
+</div>
+<div class="question">
+<h3>Question 26</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write code to create a scikit-learn <code>Pipeline</code> named <code>text_pl</code> that first extracts text features using <code>CountVectorizer</code> and then fits a <code>DecisionTreeClassifier</code> with <code>max_depth=5</code> and <code>random_state=100</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.pipeline import Pipeline
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.tree import DecisionTreeClassifier
+
+text_pl = Pipeline([
+    ('vectorizer', CountVectorizer()),
+    ('tree', DecisionTreeClassifier(max_depth=5, random_state=100))
+])</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 27</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Hey everyone, I always get confused about how changing <code>max_depth</code> and <code>n_estimators</code> in a <code>RandomForestClassifier</code> affects our model's complexity and overfitting. Can someone explain what happens when we make <code>max_depth</code> huge?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Increasing <code>max_depth</code> makes individual decision trees deeper and more complex. This usually increases training accuracy and can lead to overfitting (high variance) if it's set too high. On the other hand, increasing <code>n_estimators</code> (the number of trees) generally improves generalization and helps reduce variance without increasing overfitting past a certain point, though it takes longer to train.</p></div>
+</div>
+<div class="question">
+<h3>Question 28</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What does demographic parity mean in the context of model fairness, and how is it different from accuracy parity?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Demographic parity means that the proportion of positive predictions made by the classifier is equal for individuals inside the sensitive group ($A$) and individuals outside the group. In contrast, accuracy parity checks whether the overall proportion of correct classifications (accuracy) is the same across both groups, regardless of what the actual predictions are.</p></div>
+</div>
+<div class="question">
+<h3>Question 29</h3>
+<div class="label">Question</div>
+<div class="rich"><p>If you increase the decision threshold of a logistic regression classifier from <code>0.5</code> to <code>0.8</code>, what happens to the number of false positives and the recall of the model? Explain.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>- Number of false positives will decrease (or stay the same). By raising the threshold to <code>0.8</code>, the model requires a higher confidence to predict a positive class, resulting in fewer positive predictions overall and therefore fewer false positives.
+- Recall will decrease (or stay the same). Because fewer positive predictions are made, the number of false negatives will increase (since actual positives are more likely to be missed), which shrinks the numerator ($TP$) relative to the denominator ($TP + FN$). Recall is defined as $\frac{TP}{TP + FN}$.</p></div>
+</div>
+<div class="question">
+<h3>Question 30</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When auditing a loan approval classifier for fairness across different age demographics, is it possible for a model to simultaneously achieve 100% accuracy parity, precision parity, and recall parity across all groups? Justify your reasoning.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>No, it is generally impossible to satisfy multiple fairness parity measures simultaneously. Different metrics prioritize different error types (such as false positives vs. false negatives), and optimizing for one parity metric often inherently creates trade-offs or disparities in another.</p></div>
+</div>
+<div class="question">
+<h3>Question 31</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you have a pipeline named <code>pl</code> that contains a <code>CountVectorizer</code> named <code>'cv'</code> and a <code>RandomForestClassifier</code> named <code>'clf'</code>. You want to use <code>GridSearchCV</code> to search over three different values for the random forest's maximum depth: <code>10</code>, <code>50</code>, and <code>100</code>. Write the dictionary of hyperparameters and the initialization of <code>GridSearchCV</code> using 5-fold cross-validation and all available processors (<code>n_jobs=-1</code>).</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.model_selection import GridSearchCV
+
+hyperparameters = {
+    'clf__max_depth': [10, 50, 100]
+}
+
+grids = GridSearchCV(
+    estimator=pl,
+    param_grid=hyperparameters,
+    cv=5,
+    n_jobs=-1
+)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 32</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write code using a trained <code>LogisticRegression</code> model named <code>clf</code> and a test feature dataframe <code>X_test</code> to generate an array of boolean predictions for the positive class based on a custom decision probability threshold of 0.70 rather than the default 0.5 threshold.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>custom_preds = clf.predict_proba(X_test)[:, 1] &gt;= 0.70</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 33</h3>
+<div class="label">Question</div>
+<div class="rich"><p>How does increasing the number of features $m$ considered at each split affect the bias and variance of the individual decision trees inside a random forest?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>As $m$ increases, each individual decision tree has more choices at each split, allowing it to capture more complex patterns and grow deeper. This decreases the bias of each individual tree. However, it also increases their variance because the trees become more sensitive to fluctuations in the training data. Furthermore, using a larger $m$ makes the individual trees more correlated with one another, which diminishes the primary benefit of ensemble learning through bagging.</p></div>
+</div>
+<div class="question">
+<h3>Question 34</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write a line of code using <code>sklearn</code> to initialize a random forest classifier model with default parameters, and assign it to the variable <code>rf_clf</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>rf_clf = RandomForestClassifier()</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 35</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the Wisconsin breast cancer dataset (bc and labels), write code to train a LogisticRegression model using all available features and compute the predicted probabilities for the test set X_test, extracting specifically the probabilities for class 1 (malignant).</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+
+X_train, X_test, y_train, y_test = train_test_split(bc, labels, random_state=42)
+
+clf = LogisticRegression(max_iter=10000)
+clf.fit(X_train, y_train)
+probs_class_1 = clf.predict_proba(X_test)[:, 1]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 36</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write code to create a scikit-learn <code>Pipeline</code> named <code>text_pipe</code> that first uses <code>CountVectorizer</code> to convert text data into features, and then fits a <code>LogisticRegression</code> classifier with <code>max_iter=1000</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>text_pipe = Pipeline([
+    ('cv', CountVectorizer()),
+    ('clf', LogisticRegression(max_iter=1000))
+])</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 37</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What does it mean for a binary classifier $C$ to achieve accuracy parity with respect to a sensitive attribute group $A$?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>It means that the classifier $C$ has the exact same accuracy for individuals who are members of group $A$ as it does for individuals who are not members of group $A$.</p></div>
+</div>
+<div class="question">
+<h3>Question 38</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write a Python expression using the variables <code>TP</code>, <code>TN</code>, <code>FP</code>, and <code>FN</code> to calculate the accuracy of a binary classifier.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>accuracy = (TP + TN) / (TP + FP + FN + TN)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 39</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose <code>clf</code> is a fitted logistic regression model and <code>X_test</code> is the test set features. Write Python code to get the predicted probabilities of belonging to class 1 for all data points in <code>X_test</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>clf.predict_proba(X_test)[:, 1]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 40</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose <code>log_reg</code> is a fitted <code>LogisticRegression</code> model and <code>X_test</code> is the test feature DataFrame. Write Python code to retrieve the predicted probabilities for the positive class (class 1) for all rows in <code>X_test</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>probs = log_reg.predict_proba(X_test)[:, 1]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 41</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write Python code using <code>sklearn</code> to split the <code>diabetes</code> dataset into training and testing sets (using <code>train_test_split</code> with <code>random_state=42</code>), instantiate a <code>RandomForestClassifier</code>, and fit it on the training data using all features except <code>'Outcome'</code> to predict <code>'Outcome'</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+
+X_train, X_test, y_train, y_test = train_test_split(
+    diabetes.drop(columns=['Outcome']), diabetes['Outcome'], random_state=42
+)
+clf = RandomForestClassifier(random_state=42)
+clf.fit(X_train, y_train)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 42</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose we have a confusion matrix where $TP = 20$, $FP = 5$, $TN = 70$, and $FN = 10$. How do we calculate the precision and recall of this classifier using <code>sklearn.metrics</code> or manual formulas?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.metrics import precision_score, recall_score
+
+# Or using the formula:
+# precision = TP / (TP + FP) = 20 / (20 + 5) = 0.8
+# recall = TP / (TP + FN) = 20 / (20 + 10) = 0.6667</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 43</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In a random forest, how does decreasing the parameter $m$ (the number of random features considered at each split) generally affect the correlation between the individual decision trees and the variance of the individual decision trees? Explain why.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Decreasing $m$ decreases the correlation between the individual trees because each tree is forced to consider different, randomized subsets of features at every split. It also increases the variance of each individual tree because each individual tree has access to less information and becomes more sensitive to the specific resample it was trained on. However, when you average these less-correlated, high-variance trees together in the ensemble, the variance of the overall random forest decreases significantly.</p></div>
+</div>
+<div class="question">
+<h3>Question 44</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose <code>count_vec</code> is a fitted <code>CountVectorizer</code> object. Write Python code to create a DataFrame containing the transformed counts of <code>example_corp</code>, using the sorted vocabulary terms as the column names.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>pd.DataFrame(count_vec.transform(example_corp).toarray(),
+             columns=pd.Series(count_vec.vocabulary_).sort_values().index)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 45</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>results</code> DataFrame containing columns <code>'is_young'</code> and <code>'prediction'</code> (where <code>'prediction'</code> contains binary model predictions), write pandas code to compute the proportion of positive predictions for each group in <code>'is_young'</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>results.groupby('is_young')['prediction'].mean()</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 46</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write Python code to instantiate a random forest classifier with 150 trees and a maximum tree depth of 5, then fit it on the training data <code>X_train</code> and <code>y_train</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>clf = RandomForestClassifier(n_estimators=150, max_depth=5, random_state=42)
+clf.fit(X_train, y_train)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 47</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the diabetes dataset, write code to split the data into training and testing sets where the features are 'Pregnancies' and 'DiabetesPedigreeFunction' and the target is 'Outcome'. Then, train a RandomForestClassifier on the training set and evaluate its score on the test set.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+
+X_train, X_test, y_train, y_test = train_test_split(
+    diabetes[['Pregnancies', 'DiabetesPedigreeFunction']], 
+    diabetes['Outcome'], 
+    random_state=42
+)
+
+clf = RandomForestClassifier(random_state=42)
+clf.fit(X_train, y_train)
+score = clf.score(X_test, y_test)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 48</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Explain what demographic parity means in the context of a loan approval classifier that checks whether teenagers applying for revolving credit lines face algorithmic bias.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Demographic parity means that the proportion of positive predictions (i.e., the proportion of applicants approved for a loan) is equal for individuals in the sensitive group (e.g., teenagers) and individuals not in the sensitive group (e.g., older borrowers).</p></div>
+</div>
+</body>
+</html>

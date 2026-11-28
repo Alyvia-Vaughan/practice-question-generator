@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Batches for grading</title>
+<style>
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2430; }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.2rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid #1f2430; }
+  .meta { color: #555; margin: 0.15rem 0; }
+  .question { margin: 1.5rem 0; padding: 1rem 1.25rem; border: 1px solid #c9ced8; border-radius: 4px; break-inside: avoid; }
+  .question h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+  .label { margin: 0.75rem 0 0.25rem; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: #555; }
+  pre { background: #f3f4f7; padding: 0.75rem 1rem; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
+  code { font: 0.9rem/1.45 ui-monospace, Consolas, monospace; }
+  p code { background: #f3f4f7; padding: 0.05rem 0.3rem; border-radius: 3px; }
+  @media print { body { margin: 0; } h2 { break-before: page; } }
+</style>
+</head>
+<body>
+<h1>Batches for grading</h1>
+<p class="meta"><strong>Generated from:</strong> lec25.ipynb</p>
+<p class="meta">48 questions in 8 batches. Exported 11/27/2026, 7:02:11 PM.</p>
+<p class="meta">Use after the individual questions are graded. Question numbers match questions_for_grading.html.</p>
+<h2>Batch A</h2>
+<p class="meta">6 questions: 4, 5, 15, 31, 34, 40</p>
+<div class="question">
+<h3>Question 4</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What is the mathematical definition of a residual when using the regression line to make predictions?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>A residual is defined as the actual $y$ value minus the predicted $y$ value by the regression line: $\text{residual} = \text{actual } y - \text{predicted } y \text{ by regression line}$.</p></div>
+</div>
+<div class="question">
+<h3>Question 5</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When examining a residual plot where the vertical spread of residuals is much wider for smaller values of $x$ than for larger values of $x$, what can you conclude about the reliability of the regression line's predictions across different inputs?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>It indicates heteroscedasticity (uneven vertical spread), meaning the regression line's predictions are not equally reliable for all inputs. Specifically, the predictions are more reliable for larger values of $x$ where the spread is smaller, and less reliable for smaller values of $x$.</p></div>
+</div>
+<div class="question">
+<h3>Question 15</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>galton</code> dataset where <code>male_children</code> has been filtered, write the code to create a DataFrame named <code>mom_son_prices</code> that includes columns for <code>'mom'</code>, <code>'childHeight'</code>, and the corresponding <code>'predicted'</code> and <code>'residuals'</code> values using <code>'mom'</code> to predict <code>'childHeight'</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>mom_son_prices = mom_son.assign(
+    predicted=predicted(mom_son, 'mom', 'childHeight'),
+    residuals=residual(mom_son, 'mom', 'childHeight')
+)
+mom_son_prices</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 31</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Two different datasets can have identical means, standard deviations, and correlation coefficients (and therefore identical regression lines), yet look completely different when plotted. Why is it dangerous to rely solely on summary statistics like the correlation coefficient when analyzing bivariate data?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Summary statistics only capture specific numerical properties and can obscure underlying non-linear structures, outliers, or completely different shapes (as seen in Anscombe's Quartet or the Datasaurus Dozen). Visualizing the data and checking residual plots is essential to ensure a linear model is actually appropriate.</p></div>
+</div>
+<div class="question">
+<h3>Question 34</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write a Python loop using the <code>mom_son</code> DataFrame that performs 1000 bootstrap resamples, computes the slope and intercept of the regression line for each resample, calculates bootstrapped predictions for a mother's height of 65 inches, and finally stores these predictions in an array called <code>boot_preds_65</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>m_boot = np.array([])
+b_boot = np.array([])
+
+for i in np.arange(1000):
+    resample = mom_son.sample(mom_son.shape[0], replace=True)
+    m = slope(resample, 'mom', 'son')
+    b = intercept(resample, 'mom', 'son')
+    m_boot = np.append(m_boot, m)
+    b_boot = np.append(b_boot, b)
+
+boot_preds_65 = m_boot * 65 + b_boot</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 40</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you create a residual plot for a simple linear regression model and observe a distinct curved, U-shaped pattern in the points. What does this pattern imply about the relationship between your $x$ and $y$ variables?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>A pattern in the residual plot implies that the relationship between $x$ and $y$ may not be linear, meaning a curved or non-linear model might be a better fit for the data than a straight line.</p></div>
+</div>
+<h2>Batch B</h2>
+<p class="meta">6 questions: 12, 24, 26, 32, 37, 47</p>
+<div class="question">
+<h3>Question 12</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write a <code>for</code> loop that performs 1,000 bootstrap iterations on the <code>mom_son</code> dataset to compute and store the bootstrapped slopes and intercepts in two NumPy arrays named <code>m_boot</code> and <code>b_boot</code> (assume both arrays are initialized as empty).</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>for i in np.arange(1000):
+    resample = mom_son.sample(mom_son.shape[0], replace=True)
+    m = slope(resample, 'mom', 'son')
+    b = intercept(resample, 'mom', 'son')
+    m_boot = np.append(m_boot, m)
+    b_boot = np.append(b_boot, b)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 24</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you generate a residual plot for a linear regression model and notice that the vertical spread of the residuals is notably wider for lower values of the $x$ variable and narrower for higher values of the $x$ variable. What is the formal term for this phenomenon, and what does it indicate about the reliability of the regression line's predictions?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The formal term for uneven vertical spread in a residual plot is **heteroscedasticity**. This indicates that the regression line's predictions are not equally reliable across all inputs; specifically, predictions made for inputs with larger $x$ values are more reliable (exhibit less variability across samples) than those for inputs with smaller $x$ values.</p></div>
+</div>
+<div class="question">
+<h3>Question 26</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When using bootstrapping to generate prediction intervals for a regression model, how does the width of the 95% prediction interval change as the input $x$ value moves further away from the mean of $x$ in the dataset? Explain why.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The prediction interval becomes **wider** the further the input $x$ is from the mean of $x$. This happens because all bootstrapped regression lines pivot around the point $(	ext{mean of } x, 	ext{mean of } y)$. Consequently, there is much less agreement (higher variance) among the bootstrapped lines at the extremes of the data than there is near the center, leading to wider prediction intervals for extreme inputs.</p></div>
+</div>
+<div class="question">
+<h3>Question 32</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why is it insufficient to rely solely on summary statistics like the mean, standard deviation, and correlation coefficient when evaluating the relationship between two variables in a dataset? Reference Anscombe's Quartet or the Datasaurus Dozen in your explanation.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Summary statistics only capture specific numerical properties of a dataset and can be identical across radically different distributions. As demonstrated by Anscombe's Quartet and the Datasaurus Dozen, datasets can share the exact same means, standard deviations, and correlation coefficients (and thus the exact same regression line), yet exhibit completely different underlying shapes or patterns—some of which are entirely non-linear. Therefore, visualization is always necessary.</p></div>
+</div>
+<div class="question">
+<h3>Question 37</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>hybrid</code> dataset, write the code to create a DataFrame named <code>accel_price</code> containing the original columns along with two new columns: <code>predicted</code>, representing the predicted price using <code>acceleration</code> as the independent variable, and <code>residuals</code>, representing the prediction error.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>accel_price = hybrid.assign(
+    predicted=predicted(hybrid, 'acceleration', 'price'),
+    residuals=residual(hybrid, 'acceleration', 'price')
+)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 47</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Given arrays <code>m_boot</code> and <code>b_boot</code> containing 5,000 bootstrapped slopes and intercepts, write the code to compute a 95% prediction interval for the son's height if the mother's height is 65 inches. Store the lower and upper bounds in a list called <code>interval</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>boot_preds = m_boot * 65 + b_boot
+lower = np.percentile(boot_preds, 2.5)
+upper = np.percentile(boot_preds, 97.5)
+interval = [lower, upper]</code></pre></div>
+</div>
+<h2>Batch C</h2>
+<p class="meta">6 questions: 6, 10, 23, 38, 42, 46</p>
+<div class="question">
+<h3>Question 6</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose we want to find the residuals for predicting a child's height based on their father's height in a DataFrame called <code>father_son</code>. Write a line of code using the <code>residual</code> function from lecture to add a column named <code>'father_residuals'</code> to this DataFrame.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>father_son = father_son.assign(father_residuals=residual(father_son, 'father', 'childHeight'))</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 10</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When we generate 95% prediction intervals for different input values of $x$ using bootstrapping, how does the width of the prediction interval change depending on where the input $x$ lies?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The prediction interval is narrowest when the input $x$ is close to the mean of $x$ in our dataset. As the input $x$ gets further away from the mean (i.e., for very large or very small values), the prediction interval becomes wider because our predictions are less certain at the extremes.</p></div>
+</div>
+<div class="question">
+<h3>Question 23</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When we create a residual plot for a simple linear regression, what should we look for to decide if a linear model is appropriate, and what does it mean if we see a clear curve in the plot?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If a linear fit is good, the residual plot should look like a patternless 'cloud' centered around $y=0$. If you see a distinct curved pattern, it means the relationship between $x$ and $y$ is likely non-linear, so a curve would be a better fit than a straight line.</p></div>
+</div>
+<div class="question">
+<h3>Question 38</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Anscombe's quartet and the Datasaurus Dozen are classic examples that teach us an important lesson about summary statistics and visualization. What is the main takeaway?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The main takeaway is that you should never trust summary statistics alone (like the mean, standard deviation, and correlation coefficient). Very different datasets can share the exact same summary statistics, so you must always visualize your data to understand its true shape.</p></div>
+</div>
+<div class="question">
+<h3>Question 42</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write a snippet of code inside a for loop that resamples the <code>mom_son</code> DataFrame 1000 times, computes the regression slope for each resample, and stores the slopes in an array called <code>slopes_array</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>slopes_array = np.array([])
+for i in np.arange(1000):
+    resample = mom_son.sample(mom_son.shape[0], replace=True)
+    m = slope(resample, 'mom', 'son')
+    slopes_array = np.append(slopes_array, m)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 46</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What does it mean for a residual plot to exhibit heteroscedasticity, and how does it affect our predictions?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Heteroscedasticity means there is an uneven vertical spread in the residual plot across different values of $x$. This tells us that the regression line's predictions are not equally reliable for all inputs—some parts of the $x$-axis will have much more error than others.</p></div>
+</div>
+<h2>Batch D</h2>
+<p class="meta">6 questions: 7, 9, 14, 18, 29, 44</p>
+<div class="question">
+<h3>Question 7</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In the first step of bootstrapping a regression model, we resample the dataset with replacement. Using the <code>mom_son</code> DataFrame, write the single line of code that creates a single bootstrap sample of the same size as <code>mom_son</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>resample = mom_son.sample(mom_son.shape[0], replace=True)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 9</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What specific pattern is visible in the residual plot for predicting car <code>price</code> from <code>mpg</code> using the <code>hybrid</code> dataset, and what does it imply about the linear model?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The residual plot shows a curved, wave-like pattern where residuals go from large to small and back to large as <code>mpg</code> increases. This non-random pattern implies that the relationship between <code>mpg</code> and <code>price</code> is not truly linear, suggesting that a curve would be a better fit than a straight line.</p></div>
+</div>
+<div class="question">
+<h3>Question 14</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Given that the <code>dino</code> dataset has a very low correlation coefficient (around -0.064) and a regression line very similar to other datasets, why is it critical to plot the dataset using <code>plot_regression_line(dino, 'x', 'y')</code> rather than relying solely on these summary statistics?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Summary statistics and correlation coefficients only describe linear relationships and central tendencies. Plotting the data reveals that the points actually form the shape of a dinosaur (a T-rex), proving that numerical metrics alone can completely hide complex underlying geometries.</p></div>
+</div>
+<div class="question">
+<h3>Question 18</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>mom_son_predictions</code> DataFrame, write an expression or code to find the rows where the residuals are negative, indicating that the son turned out shorter than expected by the regression model.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>mom_son_predictions[mom_son_predictions.get('residuals') &lt; 0]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 29</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>mom_son_predictions</code> DataFrame, write code to add a column named <code>abs_residuals</code> containing the absolute value of each residual.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>mom_son_predictions.assign(abs_residuals=np.abs(mom_son_predictions.get('residuals')))</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 44</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Assuming <code>m_boot</code> and <code>b_boot</code> contain 5000 bootstrapped slopes and intercepts for the <code>mom_son</code> dataset, write code to calculate the 95% prediction interval for the height of a son whose mother is 65 inches tall.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>boot_preds = m_boot * 65 + b_boot
+l = np.percentile(boot_preds, 2.5)
+r = np.percentile(boot_preds, 97.5)
+[l, r]</code></pre></div>
+</div>
+<h2>Batch E</h2>
+<p class="meta">6 questions: 1, 2, 19, 33, 39, 41</p>
+<div class="question">
+<h3>Question 1</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why is it dangerous to rely solely on summary statistics like the mean, standard deviation, and correlation coefficient when analyzing a dataset before fitting a regression line?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Summary statistics can be identical for vastly different datasets. As seen in Anscombe's Quartet and the Datasaurus Dozen, datasets with the exact same correlation and regression line can have completely different visual shapes, some of which are not linear at all.</p></div>
+</div>
+<div class="question">
+<h3>Question 2</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you create a residual plot for a linear regression model and notice that the points form a distinct U-shape (or arc) pattern around the horizontal line $y=0$. What does this pattern imply about the relationship between the two variables $x$ and $y$?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>A U-shaped pattern in the residual plot implies that the relationship between $x$ and $y$ is not truly linear, and a curve (or non-linear function) might be a better fit for the data than a straight line.</p></div>
+</div>
+<div class="question">
+<h3>Question 19</h3>
+<div class="label">Question</div>
+<div class="rich"><p>How does the width of a 95% prediction interval for a son's height change as the mother's height gets further away from the mean mother's height in the dataset?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The prediction interval gets wider (the predictions vary more) the further the mother's height is from the mean mother's height. Conversely, predictions are most precise (narrowest intervals) near the mean.</p></div>
+</div>
+<div class="question">
+<h3>Question 33</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>mom_son</code> DataFrame, write an expression to compute a Series of residuals for predicting son's height from mother's height using the <code>residual</code> function defined in the lecture.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>residual(mom_son, 'mom', 'son')</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 39</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Assume you have generated an array of 5000 bootstrapped predictions named <code>boot_preds</code> for a specific input $x$. Write the code to compute the lower and upper bounds of the 95% prediction interval using <code>np.percentile</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>l = np.percentile(boot_preds, 2.5)
+r = np.percentile(boot_preds, 97.5)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 41</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Complete the following code snippet to calculate the slope and intercept of the regression line for a single bootstrap resample of the <code>mom_son</code> DataFrame:</p><pre><code>resample = mom_son.sample(mom_son.shape[0], replace=True)
+m = slope(resample, 'mom', 'son')
+b = ...</code></pre></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>b = intercept(resample, 'mom', 'son')</code></pre></div>
+</div>
+<h2>Batch F</h2>
+<p class="meta">6 questions: 13, 16, 17, 27, 28, 35</p>
+<div class="question">
+<h3>Question 13</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When generating prediction intervals using bootstrapped regression lines, how does the width of the 95% prediction interval change as the input value moves further away from the mean of the explanatory variable ($x$)?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The prediction interval becomes wider the further the input value is from the mean of $x$. Predictions are most precise (narrowest intervals) near the mean of $x$ and become less certain (wider intervals) for extreme high or low input values.</p></div>
+</div>
+<div class="question">
+<h3>Question 16</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>hybrid</code> DataFrame, write code to add two columns to <code>hybrid</code>: <code>'predicted'</code> containing the predicted car prices using <code>'acceleration'</code> as the independent variable ($x$), and <code>'residuals'</code> containing the corresponding residual values.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>hybrid = hybrid.assign(
+    predicted=predicted(hybrid, 'acceleration', 'price'),
+    residuals=residual(hybrid, 'acceleration', 'price')
+)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 17</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Assume you have an array called <code>boot_preds</code> containing thousands of bootstrapped predictions for the son's height when the mother's height is 65 inches. Write code to calculate the 95% prediction interval and store the lower and upper bounds in a list called <code>interval</code>.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>lower = np.percentile(boot_preds, 2.5)
+upper = np.percentile(boot_preds, 97.5)
+interval = [lower, upper]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 27</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Complete the following <code>for</code> loop to compute 1000 bootstrapped slopes and intercepts for the <code>mom_son</code> dataset.</p><pre><code>m_boot = np.array([])
+b_boot = np.array([])
+
+for i in np.arange(1000):
+    resample = mom_son.sample(mom_son.shape[0], replace=True)
+    m = slope(resample, 'mom', 'son')
+    b = intercept(resample, 'mom', 'son')
+    # WRITE YOUR CODE HERE</code></pre></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>m_boot = np.append(m_boot, m)
+b_boot = np.append(b_boot, b)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 28</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you fit a regression line to a dataset and create a residual plot. You notice that as the $x$ values increase, the vertical spread of the residuals starts narrow, gets much wider in the middle, and then narrows again. What is the technical term for this phenomenon, and what does it imply about the regression line's predictions?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The formal term for uneven vertical spread in a residual plot is heteroscedasticity. This implies that the regression line's predictions are not equally reliable across all inputs (i.e., they are more reliable in some regions of $x$ than in others).</p></div>
+</div>
+<div class="question">
+<h3>Question 35</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Anscombe's Quartet consists of four datasets that share nearly identical summary statistics (such as the mean of $x$, mean of $y$, standard deviations, correlation coefficient, and regression line). Why is it still important to visualize these datasets rather than relying solely on these summary statistics?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Visualization reveals the actual shape of the data. Even though two datasets share identical summary statistics and regression lines, one might have a strong linear relationship while another might be non-linear, have extreme outliers, or form a distinct shape (like a dinosaur), meaning a linear model is completely inappropriate for some of them.</p></div>
+</div>
+<h2>Batch G</h2>
+<p class="meta">6 questions: 20, 25, 30, 36, 43, 48</p>
+<div class="question">
+<h3>Question 20</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>accel_mpg</code> DataFrame which already contains columns <code>'acceleration'</code>, <code>'mpg'</code>, <code>'predicted'</code>, and <code>'residuals'</code>, write code to create a scatter plot of <code>'acceleration'</code> on the x-axis versus <code>'residuals'</code> on the y-axis, and add a horizontal black line at $y=0$ with a thickness of 3.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>accel_mpg.plot(kind='scatter', x='acceleration', y='residuals', figsize=(10, 5), s=50, color='purple', label='residuals')
+plt.axhline(0, linewidth=3, color='k', label='y = 0')
+plt.legend();</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 25</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What function from the course material calculates the correlation coefficient $r$ between columns <code>'x'</code> and <code>'y'</code> in the <code>dino</code> DataFrame, and what does this coefficient tell us about the shape of the data?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The function is <code>calculate_r(dino, 'x', 'y')</code>. Although the correlation coefficient is close to 0 (indicating no linear correlation), summary statistics alone can be extremely misleading; visualizing the dataset using <code>plot_regression_line(dino, 'x', 'y')</code> reveals that the points actually form the shape of a dinosaur!</p></div>
+</div>
+<div class="question">
+<h3>Question 30</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose you have an array of bootstrapped predictions named <code>boot_preds</code> for a specific input $x$. Write code to compute the 95% prediction interval by finding the 2.5th and 97.5th percentiles of <code>boot_preds</code>, storing them in variables <code>l</code> and <code>r</code>, and returning them as a list.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>l = np.percentile(boot_preds, 2.5)
+r = np.percentile(boot_preds, 97.5)
+prediction_interval = [l, r]</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 36</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What does heteroscedasticity mean in the context of a residual plot, and how does it affect the reliability of predictions made by the regression line?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Heteroscedasticity refers to an uneven vertical spread of residuals across different values of the $x$-axis. This implies that the regression line's predictions are not equally reliable for all inputs; some regions of $x$ have much higher error variance than others.</p></div>
+</div>
+<div class="question">
+<h3>Question 43</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>mom_son</code> DataFrame, write code to add two columns to it: <code>'predicted'</code> containing the predicted son's height given the mother's height, and <code>'residuals'</code> containing the corresponding residual values.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>mom_son_with_resids = mom_son.assign(
+    predicted=predicted(mom_son, 'mom', 'son'),
+    residuals=residual(mom_son, 'mom', 'son')
+)</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 48</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Fill in the missing loop body to perform 1000 bootstrap iterations, computing the slope and intercept of the regression line for each resample of the <code>mom_son</code> DataFrame, and storing them in <code>m_boot</code> and <code>b_boot</code> numpy arrays.</p><pre><code>m_boot = np.array([])
+b_boot = np.array([])
+
+for i in np.arange(1000):
+    # Missing code here</code></pre></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>m_boot = np.array([])
+b_boot = np.array([])
+
+for i in np.arange(1000):
+    resample = mom_son.sample(mom_son.shape[0], replace=True)
+    m = slope(resample, 'mom', 'son')
+    b = intercept(resample, 'mom', 'son')
+    m_boot = np.append(m_boot, m)
+    b_boot = np.append(b_boot, b)</code></pre></div>
+</div>
+<h2>Batch H</h2>
+<p class="meta">6 questions: 3, 8, 11, 21, 22, 45</p>
+<div class="question">
+<h3>Question 3</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Using the <code>mom_son</code> DataFrame, write code using the provided functions to create a new DataFrame named <code>mom_son_errors</code> that includes the actual son's heights, the predicted son's heights based on the mother's height, and the corresponding residuals.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>mom_son_errors = mom_son.assign(
+    predicted=predicted(mom_son, 'mom', 'son'),
+    residuals=residual(mom_son, 'mom', 'son')
+)
+mom_son_errors</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 8</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When generating prediction intervals across different input values $x$ using bootstrapped regression lines, why is the width of the 95% prediction interval narrower when $x$ is close to the mean of $x$, and wider as $x$ moves further away from the mean?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>All bootstrapped regression lines are anchored and pass through the point representing the mean of $x$ and the mean of $y$ in each resample. Because every line pivots around this central point of the dataset, variation in the slopes has very little vertical effect near the mean, but creates drastically larger divergence in predictions as you move toward the extremes of the $x$ distribution.</p></div>
+</div>
+<div class="question">
+<h3>Question 11</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When constructing a 95% prediction interval for an individual's value using bootstrap resampling, why do we resample the entire dataset (rows with both $x$ and $y$ values) rather than just bootstrapping the residuals or the $y$-values independently?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Resampling entire rows preserves the paired $(x, y)$ relationship and the natural joint distribution present in our original sample. Bootstrapping $y$-values or residuals independently would destroy the correlation structure between the explanatory and response variables, invalidating the slopes and intercepts calculated for each resample.</p></div>
+</div>
+<div class="question">
+<h3>Question 21</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Anscombe's quartet and the Datasaurus Dozen demonstrate that datasets can share identical summary statistics—such as means, standard deviations, and correlation coefficients—while having wildly different visual appearances. Why are these summary statistics insufficient for evaluating linear models?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Summary statistics like correlation coefficients and means only capture specific linear or aggregate properties of the distribution. They are completely blind to spatial arrangement, clusters, non-linear curves, and outliers. As demonstrated by these examples, trusting summary statistics alone without visualizing the data can lead to fitting a linear model to data that is entirely unsuited for linear regression.</p></div>
+</div>
+<div class="question">
+<h3>Question 22</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In the context of our analysis of the hybrid cars dataset (<code>hybrid</code>), suppose you generate a residual plot for predicting <code>'mpg'</code> from <code>'acceleration'</code> and notice that the vertical spread of the residuals is much wider for lower acceleration values than for higher ones. What statistical term describes this phenomenon, and what does it imply about the reliability of the regression line's predictions?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>This phenomenon is known as heteroscedasticity (uneven vertical spread). It implies that the regression line's predictions are not equally reliable across all inputs; specifically, predictions for cars with larger accelerations are more reliable and precise than predictions for cars with lower accelerations.</p></div>
+</div>
+<div class="question">
+<h3>Question 45</h3>
+<div class="label">Question</div>
+<div class="rich"><p>The regression line is mathematically guaranteed to minimize the root mean squared error (RMSE) for any dataset, even if the underlying relationship is distinctly non-linear. Why might relying solely on this minimization property be dangerous when modeling complex phenomena?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>While the least squares formulas mathematically guarantee the minimization of RMSE for any set of points, the resulting line is only meaningful if the true relationship between the variables is roughly linear. If the data has a curved or non-linear structure, the regression line will still be forced through it, producing a poor model that fails to capture the true underlying data-generating process.</p></div>
+</div>
+</body>
+</html>

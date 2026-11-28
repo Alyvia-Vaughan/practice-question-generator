@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Batches for grading</title>
+<style>
+  body { max-width: 52rem; margin: 2rem auto; padding: 0 1.25rem; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2430; }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.2rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid #1f2430; }
+  .meta { color: #555; margin: 0.15rem 0; }
+  .question { margin: 1.5rem 0; padding: 1rem 1.25rem; border: 1px solid #c9ced8; border-radius: 4px; break-inside: avoid; }
+  .question h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+  .label { margin: 0.75rem 0 0.25rem; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: #555; }
+  pre { background: #f3f4f7; padding: 0.75rem 1rem; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
+  code { font: 0.9rem/1.45 ui-monospace, Consolas, monospace; }
+  p code { background: #f3f4f7; padding: 0.05rem 0.3rem; border-radius: 3px; }
+  @media print { body { margin: 0; } h2 { break-before: page; } }
+</style>
+</head>
+<body>
+<h1>Batches for grading</h1>
+<p class="meta"><strong>Generated from:</strong> Lecture18-hash table-SU26.pdf</p>
+<p class="meta">48 questions in 8 batches. Exported 11/27/2026, 7:05:42 PM.</p>
+<p class="meta">Use after the individual questions are graded. Question numbers match questions_for_grading.html.</p>
+<h2>Batch A</h2>
+<p class="meta">6 questions: 4, 28, 31, 36, 38, 48</p>
+<div class="question">
+<h3>Question 4</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why does linear probing require a special mechanism like lazy deletion (using a bridge element) when an item is removed from the hash table?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If an element is simply deleted by setting its table slot to null, a subsequent search for another element that was probed past that slot might prematurely encounter a null entry and incorrectly conclude that the searched element is not in the table. A bridge element indicates 'empty, but keep looking' so searches continue correctly.</p></div>
+</div>
+<div class="question">
+<h3>Question 28</h3>
+<div class="label">Question</div>
+<div class="rich"><p>A student attempts to submit their final project syllabus carved entirely into a block of cheese. Considering the course deadlines mentioned in the lecture, what is the hard deadline for the take-home final and are slip days allowed?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The take-home final is due on 9/8, and no slip days are allowed.</p></div>
+</div>
+<div class="question">
+<h3>Question 31</h3>
+<div class="label">Question</div>
+<div class="rich"><p>List at least four major advanced data structures or programming topics covered in the course according to the closing summary.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>1. Object-Oriented Programming (OOP) and recursion
+2. Test-driven development
+3. Basic advanced data structures (stacks, queues, linked lists, BSTs, hash tables)
+4. Different sorting algorithms and time/space complexity analysis</p></div>
+</div>
+<div class="question">
+<h3>Question 36</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Explain how linear probing resolves collisions when an index returned by the hash function is already occupied, and describe what happens when it reaches the end of the table.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>With linear probing, if hashFunction(key) maps to an occupied index i, the algorithm checks i + 1, i + 2, i + 3, and so on until an empty entry is found. If it reaches the last index of the table (M - 1), it wraps around back to index 0.</p></div>
+</div>
+<div class="question">
+<h3>Question 38</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Consider the following hash function implementation:</p><pre><code>def hashFunction(studentID):
+    return 200 / 2</code></pre><p>Is this a good hash function according to the three requirements for a good hash function (Fast, Deterministic, and Uniform)? Explain why or why not.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>No, it is not a good hash function because it is not uniform. Every single key hashes to the exact same index (100), causing massive collisions and failing to distribute keys evenly across slots.</p></div>
+</div>
+<div class="question">
+<h3>Question 48</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When using double hashing as an open-addressing scheme, what are two critical requirements that the secondary hash function h2(key) must satisfy?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>1. It must not be the same as the primary hash function.
+2. It must never output a 0; otherwise, every probe would land on the same cell and cause an infinite loop.</p></div>
+</div>
+<h2>Batch B</h2>
+<p class="meta">6 questions: 2, 8, 9, 29, 30, 47</p>
+<div class="question">
+<h3>Question 2</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What happens during a search operation if a standard deletion sets a table entry directly to null without using a bridge element (lazy deletion) in a linear probing hash table?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If an entry is set directly to null upon deletion, a subsequent search for another element that was originally linear-probed past that index will encounter the empty cell and incorrectly conclude that the target element is not in the table, breaking the lookup invariant.</p></div>
+</div>
+<div class="question">
+<h3>Question 8</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are the two essential empirical characteristics required for a secondary hash function $h_2(key)$ in double hashing, and what catastrophic failure occurs if the second condition is violated?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The two requirements are: (1) It must not be the same as the primary hash function, and (2) It must never output a 0. If $h_2(key)$ outputs 0, the step size becomes zero, causing every probe to land on the same cell and sending the algorithm into an infinite loop.</p></div>
+</div>
+<div class="question">
+<h3>Question 9</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Beyond hash tables and balanced BSTs, what advanced data structures and sorting algorithms related to priority queues were suggested for future study in the course wrap-up?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Students were encouraged to explore Heaps (also known as Priority Queues), Permutation sort, Heapsort, different collision-resolution techniques for hash tables, and methods for hashing string keys.</p></div>
+</div>
+<div class="question">
+<h3>Question 29</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why does linear probing suffer from primary clustering, and how does double hashing address this limitation?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Linear probing suffers from primary clustering because when multiple keys map to nearby indices, they form contiguous blocks of occupied cells, increasing the search cost for subsequent insertions and lookups. Double hashing avoids this by utilizing a secondary hash function to define a probing sequence that depends on the key itself, distributing probes more uniformly across the table.</p></div>
+</div>
+<div class="question">
+<h3>Question 30</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why might final grade postings be delayed according to the course administrative policy, and what constraint is placed on the take-home final?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>According to the administrative guidelines, final grade posts might be delayed by 2 days, and the take-home final has a strict deadline with no slip days allowed.</p></div>
+</div>
+<div class="question">
+<h3>Question 47</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Consider the provided hash function:</p><pre><code>int hashFucntion(int studentID){
+    return 200/2;
+}</code></pre><p>Evaluate whether this is a good hash function based on the three core requirements (Fast, Deterministic, Uniform).</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>This is a poor hash function. While it is fast and deterministic (always returning 100), it completely fails the uniformity requirement because every single key will map to the exact same array index (100), leading to maximum collisions.</p></div>
+</div>
+<h2>Batch C</h2>
+<p class="meta">6 questions: 13, 20, 21, 32, 37, 42</p>
+<div class="question">
+<h3>Question 13</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Explain why a hash function must be deterministic for a hash table to function correctly.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>A hash function must be deterministic so that given the same key, it always returns the exact same array index. Otherwise, we would never be able to find an item we stored earlier in the hash table.</p></div>
+</div>
+<div class="question">
+<h3>Question 20</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What is the hard deadline for the take-home final, and are slip days allowed for it according to the course reminders?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The take-home final is due on 9/8, and no slip days are allowed for it.</p></div>
+</div>
+<div class="question">
+<h3>Question 21</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What is the typical time complexity for add, remove, and find operations in hash sets, hash tables, and hash maps?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>O(1+alpha)</p></div>
+</div>
+<div class="question">
+<h3>Question 32</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are some of the basic and advanced data structures covered in the course according to the summary slides?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Stacks and queues, linked lists (LL), binary search trees (BST), and hash tables.</p></div>
+</div>
+<div class="question">
+<h3>Question 37</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Explain the purpose of a "bridge element" or "lazy deletion" when removing an item from a linear probing hash table.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>A bridge element marks a spot as "empty, but keep looking" so that future searches for other elements that were linear-probed past that spot will not prematurely stop and falsely conclude the element is missing.</p></div>
+</div>
+<div class="question">
+<h3>Question 42</h3>
+<div class="label">Question</div>
+<div class="rich"><p>If a hash function maps a key to index <code>i</code> and it is already occupied, what indices does linear probing check next in a table of size <code>M</code>? Write the formula for the resulting index.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code># Resulting index formula for linear probing
+resulting_index = (h(key) + probing) % M</code></pre></div>
+</div>
+<h2>Batch D</h2>
+<p class="meta">6 questions: 1, 6, 11, 16, 26, 40</p>
+<div class="question">
+<h3>Question 1</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are two crucial empirical characteristics that a secondary hash function $h_2(key)$ must satisfy in double hashing to prevent infinite loops and ensure correct probing?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>1. It must not be the same as the primary hash function.
+2. It must never output 0, because an output of 0 would result in zero step progression, causing every probe to land on the same cell and trap the algorithm in an endless loop.</p></div>
+</div>
+<div class="question">
+<h3>Question 6</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What is the policy regarding slip days for the take-home final exam as outlined in the administrative reminders?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>No slip days are allowed for the take-home final.</p></div>
+</div>
+<div class="question">
+<h3>Question 11</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why is lazy deletion (using a bridge element) necessary when deleting an item from a hash table that uses open-addressing and linear probing?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If an item is completely erased (set to null) instead of being marked with a bridge element, subsequent searches for elements that were linearly probed past that slot might prematurely encounter a null entry and incorrectly conclude that the target element is not present in the table.</p></div>
+</div>
+<div class="question">
+<h3>Question 16</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Consider the following hash function designed for student IDs:</p><pre><code>def hashFunction(studentID):
+    return 200 // 2</code></pre><p>Explain why this is not a good hash function by referencing the three core requirements of a hash function.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>This is a poor hash function because it violates the uniform requirement (as well as failing to depend on the key). Every single student ID maps to the exact same array index (100), meaning the slots do not get filled with equal likelihood, completely defeating the purpose of a hash table's O(1 + alpha) performance.</p></div>
+</div>
+<div class="question">
+<h3>Question 26</h3>
+<div class="label">Question</div>
+<div class="rich"><p>List three advanced data structures or sorting-related concepts mentioned in the course summary that build upon fundamental programming knowledge.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Examples include balanced BSTs (or binary search trees), hash tables, heaps (or priority queues), and heapsort.</p></div>
+</div>
+<div class="question">
+<h3>Question 40</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Given a hash table of size $M = 10$, a primary hash function $h(key) = key \% 10$, and linear probing where the probing sequence checks consecutive indices ($i, i+1, i+2, \dots$), calculate the exact index where a key with $value = 23$ will be stored if indices 3, 4, and 5 are already occupied.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>h_val = 23 % 10  # Evaluates to 3
+# Since 3, 4, and 5 are occupied, linear probing checks index 6.
+final_index = 6</code></pre></div>
+</div>
+<h2>Batch E</h2>
+<p class="meta">6 questions: 10, 15, 22, 24, 27, 45</p>
+<div class="question">
+<h3>Question 10</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In linear probing, why do we need a "bridge element" (also known as lazy deletion) when removing an item from the hash table, rather than simply setting its table entry to null?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If we simply set a removed element's slot to null, a subsequent search for another element that was linear-probed past that slot might encounter the null entry and prematurely conclude that the element is not in the table. A bridge element indicates "empty, but keep looking" so searches do not fail incorrectly.</p></div>
+</div>
+<div class="question">
+<h3>Question 15</h3>
+<div class="label">Question</div>
+<div class="rich"><p>List three advanced topics or data structures mentioned in the course closing slides that you could learn more about beyond this class.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>1. Heap (aka Priority Queue)
+2. Permutation sort (or Heapsort)
+3. Different collision techniques of hash table (or How to hash string keys)</p></div>
+</div>
+<div class="question">
+<h3>Question 22</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are two critical requirements that the secondary hash function $h_2(key)$ must satisfy when using double hashing to avoid infinite loops or incorrect probing?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>1. It must not be the same as the primary hash function $h_1(key)$.
+2. It must never output a 0. If it outputs 0, the step size would be zero, meaning every probe would land on the same cell and cause an endless loop.</p></div>
+</div>
+<div class="question">
+<h3>Question 24</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Consider the following hash function designed for student IDs:</p><p>int hashFucntion(int studentID){
+    return 200/2;
+}</p><p>Is this a good hash function according to the three requirements for a good hash function? Explain why or why not.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>No, it is not a good hash function because it is not uniform. It maps every single studentID to the exact same index (100). A good hash function must distribute keys uniformly so that each slot in the array is equally likely to be chosen.</p></div>
+</div>
+<div class="question">
+<h3>Question 27</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What is the strict deadline policy for the take-home final mentioned in the course reminders, and what is its consequence on grade posting?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The take-home final is due on 9/8, and no slip days are allowed. Because of this assignment, your final grade post might be delayed by 2 days.</p></div>
+</div>
+<div class="question">
+<h3>Question 45</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose we are using linear probing in a hash table of size M = 10. If a key hashes to index 8, and that index as well as indices 9 and 0 are already occupied, what index will linear probing check next?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Linear probing checks the next consecutive indices and wraps around to the beginning of the table when it reaches M-1. The sequence of indices checked would be 8, 9, 0, and then index 1. Therefore, it checks index 1 next.</p></div>
+</div>
+<h2>Batch F</h2>
+<p class="meta">6 questions: 7, 18, 19, 23, 41, 44</p>
+<div class="question">
+<h3>Question 7</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Given a hash table of size M = 5, suppose a key hashes to index h(key) = 4. Using linear probing, what is the resulting array index checked on the 2nd probe (i.e., probing = 2)?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>int M = 5;
+int h_key = 4;
+int probing = 2;
+int resulting_index = (h_key + probing) % M;
+// resulting_index will evaluate to (4 + 2) % 5 = 1</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 18</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Consider the following hash function:</p><p>int hashFunction(int studentID) {
+    return 100;
+}</p><p>Is this a good hash function according to the three requirements for a good hash function (Fast, Deterministic, and Uniform)? Explain why or why not.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>No, this is not a good hash function because it is not uniform. While it is fast and deterministic (always returning the same value for a given key), every single key hashes to the exact same slot (index 100). This violates the requirement that each slot in the array should be equally likely to be chosen, leading to maximum collisions.</p></div>
+</div>
+<div class="question">
+<h3>Question 19</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are the two strict requirements for the secondary hash function $h_2(key)$ used in double hashing?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>1. It must not be the same as the primary hash function $h_1(key)$.
+2. It must never output a 0. If it outputs 0, the step size would be zero, meaning every probe would land on the same cell and cause an endless loop.</p></div>
+</div>
+<div class="question">
+<h3>Question 23</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In linear probing, why do we need 'lazy deletion' (using a bridge element) rather than simply setting a deleted table entry to null?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If we simply set a deleted table entry to null, a subsequent search for another element that was previously linear-probed past that spot might encounter the null cell and incorrectly conclude that the element is not in the table. A bridge element indicates 'empty, but keep looking', preserving the probe chain continuity.</p></div>
+</div>
+<div class="question">
+<h3>Question 41</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Suppose we have a hash table of size M = 10. A key hashes to initial index h(key) = 3. Using linear probing, what are the indices checked for the 0th, 1st, 2nd, and 3rd probes (assuming collisions occur at each step)?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The resulting index formula for linear probing is (h(key) + probing) % M. 
+- 0th probe: (3 + 0) % 10 = 3
+- 1st probe: (3 + 1) % 10 = 4
+- 2nd probe: (3 + 2) % 10 = 5
+- 3rd probe: (3 + 3) % 10 = 6</p></div>
+</div>
+<div class="question">
+<h3>Question 44</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What is the typical time cost for add, remove, and find operations in a hash table, and how does it compare conceptually to balanced BSTs in terms of space and time tradeoff?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Hash tables offer O(1 + alpha) time costs for add, remove, and find operations. By investing more memory (greater space complexity), hash tables achieve even higher performance (lower time complexity) compared to balanced BSTs.</p></div>
+</div>
+<h2>Batch G</h2>
+<p class="meta">6 questions: 5, 25, 34, 35, 39, 46</p>
+<div class="question">
+<h3>Question 5</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are the three main requirements for a good hash function discussed in the course material?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The three requirements are:
+1. Fast: Its performance must not depend on the particular key and should achieve the desired O(1+...) time cost.
+2. Deterministic: Given the same key, it must always return the same array index.
+3. Uniform: Each slot in the array should be equally likely to be chosen as any other slot.</p></div>
+</div>
+<div class="question">
+<h3>Question 25</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In linear probing, what happens if the computed index for a key reaches the last index (M-1) of the hash table and that entry is already occupied?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Linear probing wraps around back to the beginning of the table (index 0) and continues checking subsequent entries until an available slot or the entire table has been checked.</p></div>
+</div>
+<div class="question">
+<h3>Question 34</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Write a formula or expression to calculate the resulting index using linear probing given a primary hash function value h(key), the current probing step, and the table size M.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>resulting_index = (h(key) + probing) % M</code></pre></div>
+</div>
+<div class="question">
+<h3>Question 35</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why must the secondary hash function h2(key) in double hashing never output a value of 0?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If h2(key) outputs 0, the probe step increment becomes 0 (i * h2(key) = 0). This means every probe would land on the exact same cell repeatedly, causing the algorithm to go into an endless loop.</p></div>
+</div>
+<div class="question">
+<h3>Question 39</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Why might a standard direct deletion (e.g., setting an entry to null) cause a search operation to fail prematurely when using linear probing, and how does lazy deletion solve this?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If an element is deleted by setting its table entry directly to null, a subsequent search for another element that was originally linear-probed past that spot might encounter the null entry and incorrectly conclude that the target element is not in the table. Lazy deletion uses a bridge element (a special marker meaning "empty, but keep looking") to bridge empty holes so searches continue past deleted slots.</p></div>
+</div>
+<div class="question">
+<h3>Question 46</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Design a Python code snippet that implements the double hashing index calculation formula given primary hash value h1, secondary hash value h2, the probe attempt number i, and the table size M.</p></div>
+<div class="label">Answer</div>
+<div class="rich"><pre><code>def get_double_hashing_index(h1, h2_val, i, M):
+    return (h1 + i * h2_val) % M</code></pre></div>
+</div>
+<h2>Batch H</h2>
+<p class="meta">6 questions: 3, 12, 14, 17, 33, 43</p>
+<div class="question">
+<h3>Question 3</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are some important dates or deliverables we need to remember right around Midterm 2 according to the lecture slides?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>According to the slides, around Midterm 2 we need to remember that PA6 is due the same day, the SET response is due by Thursday night, and the take-home final is due on 9/8 with no slip days allowed.</p></div>
+</div>
+<div class="question">
+<h3>Question 12</h3>
+<div class="label">Question</div>
+<div class="rich"><p>What are a few advanced topics or data structures mentioned in the closing slides that we could learn more about next?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>Some topics mentioned include Heaps (aka Priority Queues), permutation sort, heapsort, different collision techniques for hash tables, and how to hash string keys.</p></div>
+</div>
+<div class="question">
+<h3>Question 14</h3>
+<div class="label">Question</div>
+<div class="rich"><p>When using double hashing to avoid primary clustering, what are two critical rules our secondary hash function h2(key) must follow?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>1. It must not be the same function as the primary hash function h1(key).
+2. It must never output 0, because a step size of 0 would cause the algorithm to get stuck in an endless loop probing the exact same cell over and over.</p></div>
+</div>
+<div class="question">
+<h3>Question 17</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In linear probing, if our hash table has a size M and our computed index is i, what formula do we use to find the next probing index when we reach the end of the table and need to wrap around?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>The resulting index formula is (h(key) + probing) % M, which automatically wraps back around to 0 once it reaches M-1.</p></div>
+</div>
+<div class="question">
+<h3>Question 33</h3>
+<div class="label">Question</div>
+<div class="rich"><p>In linear probing, why can't we just set a deleted entry's table slot to null right away when removing an item?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>If we set it straight to null, any future search for another item that was originally linear-probed past that slot might hit the null hole and incorrectly assume the item isn't in the table at all. We need a 'bridge element' or lazy deletion marker to tell the search to keep looking.</p></div>
+</div>
+<div class="question">
+<h3>Question 43</h3>
+<div class="label">Question</div>
+<div class="rich"><p>Consider the following hash function written for a student ID hash table:
+int hashFucntion(int studentID) {
+    return 200/2;
+}
+Why is this a bad hash function based on the requirements discussed in class?</p></div>
+<div class="label">Answer</div>
+<div class="rich"><p>This is a bad hash function because it is not uniform. It always returns the exact same value (100) regardless of the student ID, meaning every single key will collide into slot 100 instead of being distributed evenly across the table.</p></div>
+</div>
+</body>
+</html>
