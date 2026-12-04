@@ -58,6 +58,28 @@ Every generated batch is saved in the browser (it survives a page refresh) and l
 
 Each document shows the file(s) the questions came from at the top. Export once per course file: generate every condition for that file, export, then **Clear saved batches** before the next file. Batch tokens and cost count only that batch's question calls; a topic map made in the same request is listed separately.
 
+## Reproducing our Quarter 1 results
+
+**Data.** Course files are in `data/lecture_files/`. We generated questions from one lecture per course:
+
+- DSC 10: `data/lecture_files/dsc10/lec25/lec25.ipynb`
+- DSC 30: `data/lecture_files/dsc30/Lecture18-hash table-SU26.pdf`
+- DSC 80: `data/lecture_files/dsc80/lec18/lec18-live.ipynb`
+
+The generated questions we graded are in `data/q1_generated_questions/` (one questions document and one batches document per course).
+
+**Dependencies.** A web browser, Python 3 (only to run the local server), Node.js 20+ (only for the offline checks), and a Gemini API key. No packages need to be installed.
+
+**Steps.** For each of the three files:
+
+1. Start the site with `py -m http.server 8000` and open http://localhost:8000.
+2. Add a Gemini key and choose the model `gemini-3.5-flash-lite`.
+3. Upload the lecture file and wait for the topic map.
+4. Set Questions to 6 and generate once with each of the 8 conditions: ContentGen baseline, Revised baseline, Revised + DC, the four Revised + Role conditions, and Revised + Bloom's.
+5. Click **Export for grading**, then **Clear saved batches** before the next file.
+
+Model output varies between runs, so rerunning produces different questions. The files in `data/q1_generated_questions/` are the exact questions we graded.
+
 ## Run it on your computer
 
 Pages that use JavaScript modules can't be opened by double-clicking `index.html`. Start a local server from this folder instead:
